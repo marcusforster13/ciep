@@ -2824,7 +2824,23 @@ trocar_peca("bancada_banheiro_sujo_realista.glb", [_obs(r"^Banheiro_Bancada")]) 
 trocar_peca("porta_corta_fogo_sujo_realista.glb", _cada(r"^Pav1_Porta_Corta_Fogo(\.\d+)?$"), virar=lambda g: g[0].matrix_world.translation.x > 25)      # as duas pontas do corredor de cima, frente para dentro
 trocar_peca("contentor_lixo_sujo_realista.glb", [[c] + [o for o in _obs(r"^Contentor_Lixo_(Tampa|Roda)") if abs(o.matrix_world.translation.x - c.matrix_world.translation.x) < .35]
                                             for c in _obs(r"^Contentor_Lixo_Corpo")])      # corpo + tampa + 2 rodas de cada um dos 3 contentores
-trocar_peca("mural_recepcao_realista.glb", [sorted(_obs(r"^Recepcao_Mural(_Aviso|_Titulo)?(\.\d+)?$"), key=lambda o: o.name != "Recepcao_Mural")])      # o titulo vem no modelo
+# recepcao como a referencia do autor (30/11): quadro de AVISOS de cortica com moldura de aluminio, longarina azul de 2 lugares
+# e placa azul RECEPCAO (no lugar do mural grande e das 4 cadeiras de plastico da parede da entrada)
+_qa, _lg = _malha_glb("quadro_avisos_recepcao_realista.glb"), _malha_glb("longarina_azul_realista.glb")
+if _qa and _lg:
+    for o in [o for o in bpy.data.objects if _re.match(r"^Recepcao_(Mural|Cadeira)(?!_Atendente)", o.name)]: bpy.data.objects.remove(o, do_unlink=True)
+    box("Recepcao_Barra", (.012, 6.8, 1.4), (-9.894, 6.5, FZ + .7), M["barra_az"], C_TER)      # barra azul tambem nesta parede (face em x = -9,90)
+    # tudo na parede atras do balcao (divisoria x = -10, face para +x), como a foto: avisos a esquerda de quem chega, placa
+    # RECEPCAO no meio (embaixo do relogio), extintor com a marcacao de piso a direita (ja existia)
+    _t = bpy.data.objects.new("Recepcao_Quadro_Avisos", _qa); C_SOLTO.objects.link(_t); _t.location = (-9.872, 4.3, FZ + 1.62); _t.rotation_euler = (0, 0, -PI / 2)   # frente +y -> +x
+    _t = bpy.data.objects.new("Recepcao_Longarina", _lg); C_SOLTO.objects.link(_t); _t.location = (-9.59, 4.1, FZ); _t.rotation_euler = (0, 0, PI / 2)            # encosto (+y) -> parede (-x)
+    _pr = _malha_glb("placa_recepcao_azul_realista.glb")
+    if _pr:
+        _t = bpy.data.objects.new("Recepcao_Placa_Azul", _pr); C_SOLTO.objects.link(_t)
+        _t.location = (-9.869, 6.4, FZ + 1.52); _t.rotation_euler = (0, 0, PI / 2); _t.scale = (3.2, 3.2, 3.2)    # frente -y -> +x; 1,28 x 0,51 m como na foto
+    say("[AUTOR] recepcao: quadro de avisos e longarina azul")
+else:
+    trocar_peca("mural_recepcao_realista.glb", [sorted(_obs(r"^Recepcao_Mural(_Aviso|_Titulo)?(\.\d+)?$"), key=lambda o: o.name != "Recepcao_Mural")])      # o titulo vem no modelo
 trocar_peca("quadro_avisos_direcao_realista.glb", [_obs(r"^Direcao_Quadro_(Avisos|Papel)")])
 trocar_peca("placa_escola_realista.glb", [sorted([c for c in bpy.data.objects["Placa_Escola"].children if c.type == "MESH"], key=lambda c: not c.name.startswith("Placa_Escola_Chapa"))]
             if "Placa_Escola" in bpy.data.objects else [])

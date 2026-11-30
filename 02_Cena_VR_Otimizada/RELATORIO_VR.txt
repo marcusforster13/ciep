@@ -1,9 +1,9 @@
 A MENSAGEM (CIEP) - VERSAO VR OTIMIZADA
 
-DEPOIS: 871238 tris | 32 malhas | 278 slots de material (~draw calls) | 91 luzes
+DEPOIS: 871294 tris | 32 malhas | 287 slots de material (~draw calls) | 91 luzes
 
 Triangulos por colecao:
-  12_Objetos_Soltos                    604388
+  12_Objetos_Soltos                    604444
   06_Moveis                            140848
   03_Predio_Fachada                     37632
   08_Interativos                        22802
@@ -17,13 +17,13 @@ Triangulos por colecao:
 
 Etapas:
   - Grama instanciada removida de 0 gramados; subdivisao=1, remesh 0.16 m, decimate 35% na folhagem.
-  - Modificadores aplicados em 4696 objetos; textos e fios convertidos em malha.
+  - Modificadores aplicados em 4724 objetos; textos e fios convertidos em malha.
   - Bake de 0 materiais procedurais em texturas de imagem.
   - 30 materiais com texturas CC0 convertidos para UV + PNG (cor, rugosidade, normal).
   - UVs em caixa (escala real em metros) aplicadas em todas as malhas.
   - Colisao: 931 caixas orientadas preparadas.
   - 6 conjuntos interativos unidos (1 malha por conjunto).
-  - 4669 objetos estaticos unidos em 1 malha por colecao (menos draw calls).
+  - 4697 objetos estaticos unidos em 1 malha por colecao (menos draw calls).
   - Exportado: ciep_VR.glb
   - Exportado: ciep_VR.fbx
   - Colisao: 931 caixas, 11172 tris -> colisao.glb / colisao.fbx
