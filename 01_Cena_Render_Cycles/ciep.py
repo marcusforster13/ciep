@@ -2839,6 +2839,14 @@ if _qa and _lg:
         _t = bpy.data.objects.new("Recepcao_Placa_Azul", _pr); C_SOLTO.objects.link(_t)
         _t.location = (-9.869, 6.4, FZ + 1.52); _t.rotation_euler = (0, 0, PI / 2); _t.scale = (3.2, 3.2, 3.2)    # frente -y -> +x; 1,28 x 0,51 m como na foto
     say("[AUTOR] recepcao: quadro de avisos e longarina azul")
+_ca = _malha_glb("cadeira_atendimento_azul_realista.glb")     # cadeiras de visita da mesa da direcao (no lugar das de plastico branco)
+if _ca:
+    _n = 0
+    for o in [o for o in bpy.data.objects if o.name.startswith("Direcao_Cadeira_Visita")]:
+        _t = bpy.data.objects.new("Direcao_Cadeira_Visita_Autor", _ca); C_SOLTO.objects.link(_t)
+        _t.location = (o.location.x, o.location.y, o.location.z); _t.rotation_euler = (0, 0, o.rotation_euler.z)   # olha para -y, como a de plastico
+        bpy.data.objects.remove(o, do_unlink=True); _n += 1
+    say("[AUTOR] cadeira de atendimento azul em %d lugar(es) da direcao" % _n)
 else:
     trocar_peca("mural_recepcao_realista.glb", [sorted(_obs(r"^Recepcao_Mural(_Aviso|_Titulo)?(\.\d+)?$"), key=lambda o: o.name != "Recepcao_Mural")])      # o titulo vem no modelo
 trocar_peca("quadro_avisos_direcao_realista.glb", [_obs(r"^Direcao_Quadro_(Avisos|Papel)")])
