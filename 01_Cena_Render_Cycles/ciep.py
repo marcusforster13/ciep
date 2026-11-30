@@ -2164,11 +2164,12 @@ for fy, lado in ((0.0, -1), (PROF, 1)):
     for k in range(NM):
         xc = X0 + MOD * (k + .5)
         if not (PX0 < xc < PX1 and (fy == 0.0 or xc < 20.0)): continue
-        for o in [o for o in bpy.data.objects if o.name.startswith(("Fachada_Janela", "Fachada_Janela_Externa")) and abs(o.location.x - xc) < .6
-                  and abs(o.location.y - fy) < .3 and Z1 < o.location.z < Z2]: bpy.data.objects.remove(o, do_unlink=True)
+        for o in [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("Fachada_Janela")]:
+            c_ = sum((o.matrix_world @ v.co for v in o.data.vertices), Vector()) / max(1, len(o.data.vertices))   # a malha vem em coordenada de mundo
+            if abs(c_.x - xc) < .6 and abs(c_.y - fy) < .3 and Z1 < c_.z < Z2: bpy.data.objects.remove(o, do_unlink=True)
         for j in range(int((Hj - .08) / .075)):
             box("Sala_Persiana_Lamina", (JW - .16, .07, .004), (xc, fy - lado * .1, zb_ + .92 + .06 + j * .075), M["lamina_pers"], C_SOLTO,
-                rot=(lado * math.radians(35), 0, 0)); _n_lam += 1
+                rot=(lado * math.radians(48), 0, 0)); _n_lam += 1
         for dx in (-(JW - .16) / 2 + .15, (JW - .16) / 2 - .15):          # cordoes da persiana
             box("Sala_Persiana_Cordao", (.004, .004, Hj - .06), (xc + dx, fy - lado * .1, zb_ + .92 + Hj / 2), M["lamina_pers"], C_SOLTO)
         box("Sala_Persiana_Trilho", (JW - .12, .06, .04), (xc, fy - lado * .1, zb_ + .92 + Hj - .02), M["aluminio_jan"], C_SOLTO)
