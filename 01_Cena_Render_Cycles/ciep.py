@@ -2474,8 +2474,7 @@ adesivo_parede_baixo("Sujeira_Gordura_Pia", (-39.4, 20.2), (0, 1), 2.9, .55, FZ 
 # patio: chiclete pisado na frente dos bancos e no caminho do portao; folhas secas embaixo dos jacarandas; poca seca
 for k, (x, y) in enumerate(()):                                  # chiclete retirado a pedido do autor (30/11): pintas ficaram artificiais
     adesivo_chao("Sujeira_Chiclete_%d" % k, x + ru.uniform(-.3, .3), y, 2.6, 2.6, ru.uniform(0, PI), M_CHICLETE[k % 2], FZ, folga=.003)
-for k, (x, y) in enumerate(((-24.0, -24.0), (24.0, -31.0))):
-    adesivo_chao("Sujeira_Folhas_Secas_%d" % k, x + .3, y - .2, 5.5, 5.5, ru.uniform(0, PI), M_FOLHAS, FZ, folga=.004)
+# (folhas secas: modelo do autor, colocado junto das outras pecas do autor, depois de _malha_glb)
 for k, (x, y, t) in enumerate(((-6.0, -14.0, 1.4), (9.0, -27.0, 1.1), (-17.0, -30.0, 1.6))):
     adesivo_chao("Sujeira_Poca_Seca_%d" % k, x, y, t * 1.3, t, ru.uniform(0, PI), M_MANCHA_PISO[k % 3], FZ, folga=.003)
 # fissuras no reboco saindo do canto de cima das portas (corredor do terreo e do 1o andar)
@@ -2859,6 +2858,16 @@ for arq, y, z, esc in (("livros_em_pe", 8.95, 1.60, 1), ("livros_em_pe", 8.66, 1
     _t = bpy.data.objects.new("Direcao_Estante_" + arq, _me); C_SOLTO.objects.link(_t)
     _t.location = (5.346 + .03 + _prof * esc / 2, y, z + .002); _t.rotation_euler = (0, 0, -PI / 2); _t.scale = (esc, esc, esc); _n += 1
 say("[AUTOR] estante da direcao com %d grupos de material" % _n)
+_aq = _malha_glb("arquivo_aco_cinza_realista.glb")         # arquivo de aco do autor: canto da parede do fundo da direcao (y = 10), a esquerda de quem entra
+if _aq:
+    _t = bpy.data.objects.new("Direcao_Arquivo_Aco", _aq); C_SOLTO.objects.link(_t); _t.location = (-1.45, 9.9 - .275 - .01, FZ)   # gavetas (-y) para a sala
+_fs = _malha_glb("folhas_secas_realista.glb")                   # folhas secas do autor (plano de 7,24 m com recorte) embaixo dos jacarandas
+for k, (x, y) in enumerate(((-24.0, -24.0), (24.0, -31.0))):
+    ang = random.Random(k + 5).uniform(0, PI)
+    if not _fs: adesivo_chao("Sujeira_Folhas_Secas_%d" % k, x + .3, y - .2, 5.5, 5.5, ang, M_FOLHAS, FZ, folga=.004); continue
+    ok, loc, nor, ob = _raio_ate(Vector((x + 2.2, y - .2, FZ + .6)), Vector((0, 0, -1)), 1.2)        # piso fora do canteiro
+    _t = bpy.data.objects.new("Sujeira_Folhas_Secas_%d" % k, _fs); C_SOLTO.objects.link(_t)
+    _t.location = (x + .3, y - .2, (loc.z if ok else FZ) + .004); _t.rotation_euler = (0, 0, ang)
 trocar_peca("quadro_avisos_direcao_realista.glb", [_obs(r"^Direcao_Quadro_(Avisos|Papel)")])
 trocar_peca("placa_escola_realista.glb", [sorted([c for c in bpy.data.objects["Placa_Escola"].children if c.type == "MESH"], key=lambda c: not c.name.startswith("Placa_Escola_Chapa"))]
             if "Placa_Escola" in bpy.data.objects else [])
