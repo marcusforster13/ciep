@@ -1498,6 +1498,7 @@ def luminaria(nome, x, y, ztopo, col, comp=1.25, ao_longo_x=True):
 def sala_aula(nome, x0, x1, y0, y1, frente_y):
     global QUADRO_Y
     """Sala com quadro na parede x0 e carteiras viradas para ele."""
+    _rb = random.Random(nome)
     qx = x0 + .14
     ys = [y0 + 1.6 + k * 1.25 for k in range(int((y1 - y0 - 2.4) / 1.25) + 1)]
     ys = ys[:-1] if abs(frente_y - y1) < abs(frente_y - y0) else ys[1:]      # passagem livre junto a porta
@@ -1507,7 +1508,8 @@ def sala_aula(nome, x0, x1, y0, y1, frente_y):
     mesa_professor(nome + "_Mesa_Professor", x0 + 1.4, yc + 2.2, -PI / 2, z=P1Z)
     for x in [x0 + 2.8 + k * 1.5 for k in range(5)]:
         for y in ys:
-            carteira(nome + "_Carteira", x, y, z=P1Z)
+            _c = carteira(nome + "_Carteira", x, y, z=P1Z)                   # levemente fora de fila (sala usada, nao recem-arrumada)
+            _c.location.x += _rb.uniform(-.035, .035); _c.location.y += _rb.uniform(-.04, .04); _c.rotation_euler.z += _rb.uniform(-.07, .07)
     # ventiladores de parede (detalhes_sala), como na foto do Tancredo
     for x in (x0 + 3.3, x0 + 6.7):
         for y in (y0 + 2.2, y1 - 2.2):
@@ -2261,14 +2263,14 @@ def tex_desgaste(seed, W=256, H=64):
     c = .5 + .12 * np.sin(u * 5 + seed) ; larg = .2 + .06 * (n - .5)
     al = .17 * np.exp(-((v - c) / larg) ** 2) * (.5 + .5 * n) * (.8 + .2 * n2)
     al *= np.clip(np.minimum(u, 1 - u) / .15, 0, 1) ** 1.5
-    rgba = np.zeros((H, W, 4)); rgba[..., 0], rgba[..., 1], rgba[..., 2] = .27, .24, .2; rgba[..., 3] = al
+    rgba = np.zeros((H, W, 4)); rgba[..., 0], rgba[..., 1], rgba[..., 2] = .7, .69, .65; rgba[..., 3] = al * .8      # piso escuro gasto fica CLARO e fosco
     return rgba
 def tex_mancha_piso(seed, S=128):
     """Mancha seca no piso (liquido derramado): forma irregular, borda um pouco mais escura."""
     r = np.random.default_rng(seed); yy, xx = (np.mgrid[0:S, 0:S] - S / 2) / (S / 2); ang = np.arctan2(yy, xx)
     d = np.hypot(xx, yy * 1.25) * (1 + .12 * np.sin(ang * 3 + r.uniform(0, 6)) + .06 * np.sin(ang * 5 + r.uniform(0, 6)) + .12 * (_ruido(S, S, 10, seed) - .5))
     al = .13 * (d < .7) * (.6 + .4 * _ruido(S, S, 6, seed + 1)) + .18 * np.exp(-((d - .7) / .045) ** 2)
-    rgba = np.zeros((S, S, 4)); rgba[..., 0], rgba[..., 1], rgba[..., 2] = .3, .25, .17; rgba[..., 3] = np.clip(al, 0, .35)
+    rgba = np.zeros((S, S, 4)); rgba[..., 0], rgba[..., 1], rgba[..., 2] = .62, .58, .5; rgba[..., 3] = np.clip(al, 0, .3)          # residuo seco (claro no piso escuro)
     return rgba
 def tex_arrasto(seed, W=160, H=128):
     """Marcas de cadeira arrastada: riscos finos curtos, quase paralelos, em pares (os dois pes da cadeira)."""
@@ -2279,7 +2281,7 @@ def tex_arrasto(seed, W=160, H=128):
             t = np.clip((xx - x0) / max(x1 - x0, 1), 0, 1); yc = y0 + dy + curva * (t - .5) ** 2 * 4
             al = np.maximum(al, r.uniform(.2, .4) * np.exp(-((yy - yc) / 1.1) ** 2) * ((xx > x0) & (xx < x1)) * (.6 + .4 * np.sin(t * PI)))
     al *= .7 + .3 * _ruido(H, W, 5, seed)
-    rgba = np.zeros((H, W, 4)); rgba[..., 0], rgba[..., 1], rgba[..., 2] = .22, .21, .2; rgba[..., 3] = np.clip(al, 0, .45)
+    rgba = np.zeros((H, W, 4)); rgba[..., 0], rgba[..., 1], rgba[..., 2] = .72, .71, .68; rgba[..., 3] = np.clip(al, 0, .4)          # risco claro no piso escuro
     return rgba
 def tex_encosto(seed, W=512, H=64):
     """Encosto de cadeira na parede: borroes cinzentos curtos numa faixa, alguns riscos horizontais."""
@@ -2365,6 +2367,14 @@ for nome, x0, x1, y0, y1 in (("Sala_201", 10.0, 20.0, .5, PC0), ("Sala_202", 20.
         adesivo_parede_baixo("Sujeira_Rodape_%s" % nome, (x1 - 1.2, (ya + yb) / 2), (1, 0), yb - ya, .32, P1Z + .025, M_RODAPE, P1Z + 1.3)
         adesivo_parede_baixo("Sujeira_Encosto_%s" % nome, (x1 - 1.2, (ya + yb) / 2 + ru.uniform(-.3, .3)), (1, 0), min(2.2, yb - ya), .28, P1Z + .66, M_ENCOSTO, P1Z + 1.3)
 say("[USO] chao e parede: %d colados, %d pulados" % tuple(_n_uso))
+# bagunca de sala usada: papel amassado e lapis caidos entre as carteiras
+for nome, x0, x1, y0, y1 in (("Sala_201", 10.0, 20.0, .5, PC0), ("Sala_202", 20.0, 30.0, .5, PC0), ("Sala_203", 30.0, 40.0, .5, PC0), ("Sala_204", 10.0, 20.0, PC1, PROF - .5)):
+    for j in range(ru.randint(3, 5)):
+        esfera(nome + "_Papel_Amassado_Chao", .04, (ru.uniform(x0 + 2.4, x1 - 1.0), ru.uniform(y0 + 1.2, y1 - 1.2), P1Z + .058), M["papel"], C_SOLTO, sub=1,
+               esc=(1, ru.uniform(.8, 1.1), ru.uniform(.75, .9)))
+    for j in range(2):
+        cyl(nome + "_Lapis_Chao", .0035, .0035, .17, (ru.uniform(x0 + 2.4, x1 - 1.0), ru.uniform(y0 + 1.2, y1 - 1.2), P1Z + .026), M["lapis"], C_SOLTO,
+            rot=(PI / 2, 0, ru.uniform(0, PI)), seg=6)
 # forro modular das salas: placas manchadas, uma faltando (vao escuro) e uma solta pendurada de um lado
 def _celula_livre(x, y, zc):
     ok, loc, _n, ob = _raio_ate(Vector((x, y, zc - .7)), Vector((0, 0, 1)), 1.0)
@@ -2392,6 +2402,87 @@ for nome, x0, x1, y0, y1, zf, especial in (("Sala_201", 10.0, 20.0, .5, PC0, P1Z
             adesivo("Sujeira_Forro_Placa_%s" % nome, lambda u, v, cx=cx, cy=cy: Vector((cx + (v - .5) * .6, cy + (u - .5) * .6, zc - .003)), 1, 1, C_SOLTO, mat_=M_PLACA[(k + len(nome)) % 3])
         _n_forro[0] += 1
 say("[USO] forro: %d placas mexidas, %d celulas puladas (luminaria/eletroduto)" % tuple(_n_forro))
+# 7) banheiro, cozinha, patio e fissuras (pedido do autor, 30/11)
+def tex_ferrugem(seed, W=48, H=200):
+    """Ferrugem escorrida da valvula: fio alaranjado que afina e some para baixo."""
+    r = np.random.default_rng(seed); yy, xx = np.mgrid[0:H, 0:W]; v = yy / (H - 1); u = xx / (W - 1)       # v = 0 em cima
+    c = .5 + .08 * np.sin(v * 9 + r.uniform(0, 6)); larg = .28 * (1 - .65 * v) + .02
+    al = .5 * np.exp(-((u - c) / larg) ** 2) * (1 - v) ** .8 * (.6 + .4 * _ruido(H, W, 6, seed))
+    rgba = np.zeros((H, W, 4)); rgba[..., 0], rgba[..., 1], rgba[..., 2] = .46, .25, .1; rgba[..., 3] = np.clip(al, 0, .55)
+    return np.flipud(rgba)                                                    # _mat_img vira de novo: topo da imagem = topo do adesivo
+def tex_gordura(seed, W=320, H=160):
+    """Gordura de cozinha na parede: veu amarelado com pingos e respingos mais escuros."""
+    r = np.random.default_rng(seed); yy, xx = np.mgrid[0:H, 0:W]; al = .2 * _ruido(H, W, 30, seed) * _bordas(W, H, .2)
+    v = yy / (H - 1); al *= np.clip(1.2 - np.abs(v - .45) * 1.6, 0, 1)
+    for _ in range(260):
+        cx, cy, rr = r.uniform(.05, .95) * W, r.normal(.45, .2) * H, r.uniform(.6, 2.4)
+        al = np.maximum(al, r.uniform(.25, .5) * np.clip(1 - ((xx - cx) ** 2 + (yy - cy) ** 2) / (rr * rr), 0, 1))
+    rgba = np.zeros((H, W, 4)); rgba[..., 0], rgba[..., 1], rgba[..., 2] = .5, .38, .14; rgba[..., 3] = np.clip(al, 0, .55)
+    return rgba
+def tex_chiclete(seed, S=256):
+    """Chiclete pisado no chao do patio: pintas escuras redondas e achatadas, espalhadas."""
+    r = np.random.default_rng(seed); yy, xx = np.mgrid[0:S, 0:S]; al = np.zeros((S, S))
+    for _ in range(45):
+        cx, cy, rr = r.uniform(8, S - 8), r.uniform(8, S - 8), r.uniform(1.6, 3.6)
+        al = np.maximum(al, r.uniform(.45, .75) * np.clip(1.4 - np.hypot((xx - cx) / 1.2, yy - cy) / rr, 0, 1))
+    rgba = np.zeros((S, S, 4)); rgba[..., 0], rgba[..., 1], rgba[..., 2] = .17, .16, .15; rgba[..., 3] = np.clip(al, 0, .75)
+    return rgba
+def tex_folhas(seed, S=320):
+    """Folhas secas caidas: elipses pequenas marrons e ocre, mais densas no meio (embaixo da copa)."""
+    r = np.random.default_rng(seed); yy, xx = np.mgrid[0:S, 0:S]; rgba = np.zeros((S, S, 4))
+    cores = ((.45, .3, .14), (.6, .44, .2), (.36, .25, .12), (.52, .4, .25))
+    for _ in range(520):
+        d = min(.95, abs(r.normal(0, .5))); a_ = r.uniform(0, 6.3); cx, cy = S / 2 + np.cos(a_) * d * S / 2, S / 2 + np.sin(a_) * d * S / 2
+        if not (4 < cx < S - 4 and 4 < cy < S - 4): continue
+        ang, a, b = r.uniform(0, PI), r.uniform(2.5, 4.5), r.uniform(1.2, 2.0); ca, sa = math.cos(ang), math.sin(ang)
+        x0, x1, y0, y1 = int(cx - 6), int(cx + 7), int(cy - 6), int(cy + 7)
+        px, py = xx[y0:y1, x0:x1] - cx, yy[y0:y1, x0:x1] - cy
+        m = ((px * ca + py * sa) / a) ** 2 + ((-px * sa + py * ca) / b) ** 2 < 1
+        cor = cores[r.integers(4)]; k = r.uniform(.85, 1.1)
+        blk = rgba[y0:y1, x0:x1]; blk[m, 0], blk[m, 1], blk[m, 2], blk[m, 3] = cor[0] * k, cor[1] * k, cor[2] * k, .95
+    return rgba
+def tex_fissura(seed, S=200):
+    """Fissura no reboco: linha fina escura que se ramifica, saindo do canto de baixo."""
+    r = np.random.default_rng(seed); al = np.zeros((S, S))
+    def risco(x, y, ang, n, w):
+        alvo = ang
+        for _ in range(n):
+            ang += r.normal(0, .1) + (alvo - ang) * .04; x += math.cos(ang) * .7; y += math.sin(ang) * .7
+            if not (1 < x < S - 2 and 1 < y < S - 2): return
+            xi, yi = int(x), int(y); al[yi:yi + w, xi:xi + w] = np.maximum(al[yi:yi + w, xi:xi + w], .6 if w > 1 else .45)
+            if w > 1 and r.random() < .008: risco(x, y, ang + r.choice((-1, 1)) * r.uniform(.5, .9), int(n * .35), 1)
+    risco(S * .08, S * .95, -PI / 3.2, 330, 2)
+    al = np.clip(al * (.6 + .4 * _ruido(S, S, 8, seed)), 0, .75)
+    rgba = np.zeros((S, S, 4)); rgba[..., 0], rgba[..., 1], rgba[..., 2] = .2, .19, .18; rgba[..., 3] = al
+    return rgba
+M_FERRUGEM = _mat_img("ferrugem_escorrida_alpha", tex_ferrugem(110), True)
+M_GORDURA = [_mat_img("gordura_cozinha_%d_alpha" % k, tex_gordura(115 + k), True) for k in range(2)]
+M_CHICLETE = [_mat_img("chiclete_patio_%d_alpha" % k, tex_chiclete(120 + k), True) for k in range(2)]
+M_FOLHAS = _mat_img("folhas_secas_alpha", tex_folhas(125), True)
+M_FISSURA = [_mat_img("fissura_reboco_%d_alpha" % k, tex_fissura(130 + k), True) for k in range(3)]
+_n_uso[:] = [0, 0]
+# banheiro: ferrugem embaixo das valvulas (parede do fundo y = 19), rodape encardido e umidade embaixo da bancada
+for k in range(3):
+    x = -15.6 + k * 1.2
+    adesivo_parede_baixo("Sujeira_Ferrugem_Valvula_%d" % k, (x, 18.0), (0, 1), .13, .6, FZ + .45, M_FERRUGEM, FZ + 2.2)
+adesivo_parede_baixo("Sujeira_Rodape_Banheiro_L", (-13.0, 15.8), (1, 0), 2.6, .3, FZ + .005, M_RODAPE, FZ + 1.6)
+adesivo_parede_baixo("Sujeira_Rodape_Banheiro_F", (-17.25, 14.2), (0, -1), 1.8, .3, FZ + .005, M_RODAPE, FZ + 1.6)
+adesivo_parede_baixo("Sujeira_Umidade_Banheiro", (-18.6, 17.9), (-1, 0), 1.1, .6, FZ + .005, M_UMIDADE[1], FZ + 1.6)
+# cozinha: gordura atras do fogao (entre o fogao e a coifa) e respingos atras da pia
+adesivo_parede_baixo("Sujeira_Gordura_Fogao", (-43.5, 20.2), (0, 1), 2.3, 1.05, FZ + .88, M_GORDURA[0], FZ + 1.45)
+adesivo_parede_baixo("Sujeira_Gordura_Pia", (-39.4, 20.2), (0, 1), 2.9, .55, FZ + .93, M_GORDURA[1], FZ + 1.3)
+# patio: chiclete pisado na frente dos bancos e no caminho do portao; folhas secas embaixo dos jacarandas; poca seca
+for k, (x, y) in enumerate(((-14, -7.9), (-20, -7.9), (14, -7.9), (28, -7.9), (-12.9, -22), (13.1, -22), (2.5, -33), (2.5, -26), (2.0, -16))):
+    adesivo_chao("Sujeira_Chiclete_%d" % k, x + ru.uniform(-.3, .3), y, 2.6, 2.6, ru.uniform(0, PI), M_CHICLETE[k % 2], FZ, folga=.003)
+for k, (x, y) in enumerate(((-24.0, -24.0), (24.0, -31.0))):
+    adesivo_chao("Sujeira_Folhas_Secas_%d" % k, x + .3, y - .2, 5.5, 5.5, ru.uniform(0, PI), M_FOLHAS, FZ, folga=.004)
+for k, (x, y, t) in enumerate(((-6.0, -14.0, 1.4), (9.0, -27.0, 1.1), (-17.0, -30.0, 1.6))):
+    adesivo_chao("Sujeira_Poca_Seca_%d" % k, x, y, t * 1.3, t, ru.uniform(0, PI), M_MANCHA_PISO[k % 3], FZ, folga=.003)
+# fissuras no reboco saindo do canto de cima das portas (corredor do terreo e do 1o andar)
+for k, (x, yo, dy, zf) in enumerate(((-14.95 + .62, 11.5, -1, FZ), (12.95 + .62, 11.5, -1, FZ), (-9.05 - .62, 11.5, 1, FZ), (16.45 + .62, 11.5, 1, FZ),
+                                     (15.4 + .3, (PC0 + PC1) / 2, -1, P1Z), (25.4 + .3, (PC0 + PC1) / 2, -1, P1Z))):
+    adesivo_parede_baixo("Sujeira_Fissura_%d" % k, (x, yo), (0, dy), .55, .55, zf + 2.16, M_FISSURA[k % 3], zf + 2.45)
+say("[USO] banheiro, cozinha, patio e fissuras: %d colados, %d pulados" % tuple(_n_uso))
 # 4) teto: eletrodutos aparentes, caixas de passagem e detectores de fumaca (corredores e salas)
 M.update({"detector": mat("Detector_Fumaca", "#f1f1ec", .4), "caixa_luz": mat("Caixa_Passagem", "#9a9d9f", .5, .3)})
 def detector_fumaca(nome, x, y, z):
@@ -2684,6 +2775,15 @@ if _mac:                                              # centro do espelho em x=0
             if R.determinant() < 0: me.flip_normals()
             _t = bpy.data.objects.new("Pav1_Porta_Macaneta_Autor", me); C_SOLTO.objects.link(_t)
     say("[AUTOR] macaneta nas 3 portas amarelas abertas (dos dois lados)")
+    # portas que abrem no site (banheiro, direcao, sala 104): macaneta filha da dobradica, para girar junto com a folha
+    _n = 0
+    for _p in [o for o in bpy.data.objects if o.type == "EMPTY" and o.name in ("I_Porta_Banheiro", "I_Porta_Direcao", "I_Porta_Sala")]:
+        for o in [c for c in _p.children if _re.search(r"_Macaneta", c.name)]: bpy.data.objects.remove(o, do_unlink=True)
+        _larg = .88
+        for s_ in (1, -1):
+            _t = bpy.data.objects.new(_p.name + "_Macaneta_Autor", _mac if s_ == 1 else _mac_esp); C_INT.objects.link(_t)
+            _t.parent = _p; _t.location = (_larg - .08, s_ * .0225, 1.02 - (FZ + 1.05)); _n += 1
+    say("[AUTOR] macaneta em %d lados de porta que abre (banheiro, direcao, sala)" % _n)
 trocar_peca("valvula_descarga_sujo_realista.glb", _dados("Peca_valvula"))
 trocar_peca("cuba_torneira_sujo_realista.glb", _dados("Peca_cuba_torneira"))
 trocar_peca("papeleira_higienica_sujo_realista.glb", _cada(r"^Banheiro_Papeleira_Higienica(\.\d+)?$"))

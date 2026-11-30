@@ -245,9 +245,10 @@ export async function iniciar(ctx) {
     return g;
   }
   function montarRosto(m) {
-    const jaw = m.getObjectByName('Bip01_MJaw'); if (!jaw) return null;
-    const palp = [['Bip01_REyeBlinkTop', -1.25], ['Bip01_LEyeBlinkTop', -1.25], ['Bip01_REyeBlinkBottom', .35], ['Bip01_LEyeBlinkBottom', .35]]
-      .map(([n, k]) => { const b = m.getObjectByName(n); return b && { b, base: b.position.clone(), k }; }).filter(Boolean);
+    const osso = suf => { let r = null; m.traverse(o => { if (!r && o.isBone && o.name.endsWith(suf)) r = o; }); return r; };   // Bip01_ (adultos) ou Bip02_ (criancas)
+    const jaw = osso('_MJaw'); if (!jaw) return null;
+    const palp = [['_REyeBlinkTop', -1.25], ['_LEyeBlinkTop', -1.25], ['_REyeBlinkBottom', .35], ['_LEyeBlinkBottom', .35]]
+      .map(([n, k]) => { const b = osso(n); return b && { b, base: b.position.clone(), k }; }).filter(Boolean);
     return { jaw, jawBase: jaw.quaternion.clone(), escrito: null, boca: 0, palp, piscaIni: 0, proxPisca: performance.now() + 1000 + Math.random() * 3000 };
   }
   const QZ = new THREE.Quaternion(), EIXO_Z = new THREE.Vector3(0, 0, 1);
@@ -1408,7 +1409,7 @@ export async function iniciar(ctx) {
   // pecas do motor usadas pela missao (crise.js)
   const H = { scene, camera, rig, renderer, ctx, CFG, HQ, S, npcs, menu, dialogo, Painel, fecharPaineis, legenda, diz, dizer, radio, vozSintetica, personagem, animar, irAte, NOS,
     B, olharPara, zona, visto, moverPorta, portas, sacar, disparar, armaNPC, armaSolta, somTiro, acenderFlash, veu, suave, espera, limparNPCs, ajustarAreaClique, levantar,
-    fmt, aviso, cenaExploracao, carregarPapeis, estado: S, fimCrise: () => { S.crise = null; cenaExploracao(); } };
+    fmt, aviso, cenaExploracao, carregarPapeis, animarRosto, olharNPC: olhar, estado: S, fimCrise: () => { S.crise = null; cenaExploracao(); } };
   window.__trein = {
     _mon: { legenda, personagem, animar, menu, dialogo, relatorio, rig, camera, estado: S, ocorrencia: () => (typeof A !== 'undefined' ? A : null),
       ...(typeof sacar === 'function' ? { sacar } : {}), ...(typeof portas === 'object' ? { portas } : {}),

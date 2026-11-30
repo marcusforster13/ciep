@@ -96,7 +96,7 @@ THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
 const $ = id => document.getElementById(id);
-const VERSAO = '1127-1755';      // carimbada por carimbar_versao.py a cada envio; entra no endereco dos arquivos para o navegador nao usar copia antiga
+const VERSAO = '1130-1113';      // carimbada por carimbar_versao.py a cada envio; entra no endereco dos arquivos para o navegador nao usar copia antiga
 window.__versao = VERSAO; window.__arq = {};
 // endereco de um arquivo com a marca do conteudo dele: muda so quando o arquivo muda (o resto fica guardado no navegador)
 const H = window.__h = p => p + '?h=' + (window.__arq[p] || VERSAO);
@@ -216,6 +216,32 @@ const PILOTIS = +(new URLSearchParams(location.search).get('lp') || .82);      /
 const lmBranco = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); lmBranco.needsUpdate = true; lmBranco.channel = 0;
 const iluminar = m => { if (m.metalness > .25) m.metalness = .25;      // metal espelha o ceu escuro e fica preto a noite
   if (!m.lightMap) { m.lightMap = lmBranco; m.lightMapIntensity = CFG.luz_dinamica ?? 1.1; } return m; };
+// vidro sujo (janelas e basculantes): poeira em manchas, pingos de chuva secos e escorridos. Textura que se repete a
+// cada metro (as UVs dos vidros estao em metros), feita uma vez so, sem arquivo.
+const vidroSujo = (() => {
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), im = g.createImageData(S, S);
+  let sem = 7; const rnd = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
+  const ruido = cel => { const n = S / cel, gr = Array.from({ length: n * n }, rnd);
+    return (x, y) => { const fx = x / cel, fy = y / cel, x0 = Math.floor(fx) % n, y0 = Math.floor(fy) % n, x1 = (x0 + 1) % n, y1 = (y0 + 1) % n;
+      let tx = fx - Math.floor(fx), ty = fy - Math.floor(fy); tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+      return (gr[y0 * n + x0] * (1 - tx) + gr[y0 * n + x1] * tx) * (1 - ty) + (gr[y1 * n + x0] * (1 - tx) + gr[y1 * n + x1] * tx) * ty; }; };
+  const n1 = ruido(64), n2 = ruido(16), n3 = ruido(4);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const k = Math.min(1, Math.max(0, (.6 * n1(x, y) + .3 * n2(x, y) + .1 * n3(x, y) - .42) * 2.4)), i = (y * S + x) * 4;
+    im.data[i] = 255 - 32 * k; im.data[i + 1] = 255 - 40 * k; im.data[i + 2] = 255 - 58 * k; im.data[i + 3] = 255 * (.7 + .3 * k);      // poeira embaca (clareia), nao escurece
+  }
+  g.putImageData(im, 0, 0);
+  for (let j = 0; j < 70; j++) {                                   // pingos de chuva secos (aneis claros de poeira)
+    const x = rnd() * S, y = rnd() * S, r = 1 + rnd() * 3;
+    for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) { g.beginPath(); g.arc(x + dx, y + dy, r, 0, 7); g.strokeStyle = 'rgba(240,234,220,.7)'; g.lineWidth = 1; g.stroke(); }
+  }
+  for (let j = 0; j < 9; j++) {                                    // escorridos verticais
+    const x = rnd() * S, y0 = rnd() * S, L = 30 + rnd() * 90, gr = g.createLinearGradient(0, y0, 0, y0 + L);
+    gr.addColorStop(0, 'rgba(238,232,218,0)'); gr.addColorStop(.3, 'rgba(238,232,218,.45)'); gr.addColorStop(1, 'rgba(238,232,218,0)');
+    g.fillStyle = gr; for (const dy of [-S, 0]) g.fillRect(x, y0 + dy, 1.5 + rnd() * 1.5, L);
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+})();
 gltf.scene.traverse(o => {
   if (!o.isMesh) return;
   let p = o, lm = null, estatico = false, escuro = false, cofre = false;
@@ -224,6 +250,7 @@ gltf.scene.traverse(o => {
   const conv = m0 => {
     const m = m0.clone();
     if (/Vidro_Janela/.test(m.name)) { m.transparent = true; m.opacity = .45; m.depthWrite = false; m.roughness = .05; }      // vidro das janelas do terreo
+    if (/Vidro_Janela|Vidro_Basculante/.test(m.name)) { m.map = vidroSujo; m.roughness = .1; }      // sujo e com um pouco de reflexo do ceu
     if (/Vidro_Porta/.test(m.name)) { m.transparent = true; m.opacity = .25; m.depthWrite = false; m.roughness = .05; }      // espelho e visores
     if (/Tela_Acesa/.test(m.name)) { m.color.setScalar(.1); m.emissiveIntensity = .7; }      // telas do celular e do monitor
     if (/leaves|Folha_Palmeira/i.test(m.name)) {      // folhas: recorte pela transparencia, dos dois lados
@@ -237,12 +264,12 @@ gltf.scene.traverse(o => {
     }
     if (m.transmission > 0) { m.transmission = 0; m.transparent = true; m.opacity = 0.45; m.roughness = 0.05; }
     // decalques (sombras de canto, marcas de mao, sujeira, infiltracao): sempre por cima da superficie, sem piscar no Quest
-    if (/sombra_|marca_mao|sujeira_rodape|infiltracao/i.test(m.name)) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; m.depthWrite = false; }
+    if (/sombra_|marca_mao|sujeira_rodape|infiltracao|umidade_|mao_parede|desgaste_|mancha_piso|arrasto_|encosto_|placa_forro|vao_forro|adesivo_suj/i.test(m.name)) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; m.depthWrite = false; }
     if (/sujeira_rodape/i.test(m.name)) m.opacity = .35;      // sujeira de rodape bem discreta (os riscos pareciam listras/reflexo na parede)
     if (m.name === 'Letra_Metal_Escovado') { m.color.set(0x8a6a3c); m.metalness = .7; m.roughness = .35; }      // letreiro em bronze
     if (/^Modelo_/.test(m.name)) for (const k of ['map', 'normalMap', 'roughnessMap']) if (m[k]) m[k].anisotropy = 8;
     if (/^Modelo_/.test(m.name) && m.metalnessMap) m.metalness = Math.min(m.metalness, .35);      // inox PBR: sem isso espelha o ceu e fica azul-escuro      // modelos do autor: nitidos vistos de lado
-    m.envMapIntensity = CFG.env_intensidade ?? 0.35;
+    m.envMapIntensity = /Vidro_Janela|Vidro_Basculante/.test(m.name) ? .9 : (CFG.env_intensidade ?? 0.35);      // vidro: um pouco de reflexo do ceu
     if (lm && o.geometry.attributes.uv1) {
       // pilotis (embaixo do predio) um pouco mais escuros que o patio ao sol: mais contraste, como na realidade
       m.lightMap = lmTex[lm.lm]; m.userData.lmBase = lm.max * CFG.lightmap_ganho * (/^(04_Terreo_Interior|11_Pavimento_1|06_Moveis)/.test(lmNome) ? LUZ_INTERNA : /^07_Pilotis/.test(lmNome) ? PILOTIS : 1);

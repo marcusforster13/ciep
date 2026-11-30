@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export async function iniciarVida(H) {
-  const { scene, ctx, personagem, animar, B, olharPara } = H;
+  const { scene, camera, ctx, personagem, animar, B, olharPara } = H;
   const ilum = m => (ctx?.iluminar ? ctx.iluminar(m) : m);
   const P1Z = 3.5;                                                // piso do 1o andar (FZ + 3,35)
 
@@ -74,7 +74,7 @@ export async function iniciarVida(H) {
   pessoa('refem_menina_b', 'Aluna', 1.5, [[11, -13.5], [30, -15], [33, -11]], { vel: 1.0, cabelo: '#2b1d14' });
   pessoa('refem_menina_a', 'Aluna', 1.48, [[31, -12.5], [12, -12], [9, -16]], { vel: 1.05 });
   // dois conversando perto dos mastros
-  pessoa('refem_menino_b', 'Aluno', 1.52, [[-11.4, -9.6]], { fixo: { giro: olharPara(1, -.3), anim: 'parada' } });
+  const menino = pessoa('refem_menino_b', 'Aluno', 1.52, [[-11.4, -9.6]], { fixo: { giro: olharPara(1, -.3), anim: 'parada' } });
   pessoa('refem_menina_b', 'Aluna', 1.47, [[-10.5, -9.85]], { fixo: { giro: olharPara(-1, .3), anim: 'parada' }, cabelo: '#5a3b22' });
   // futebol na quadra: so estes dois meninos (um ataca, o outro fica no gol); animacoes do Mixamo (fut_*, gol_*)
   pessoa('refem_menino_a', 'Aluno', 1.45, [[42.25, -21]], { fixo: { giro: olharPara(0, -1), anim: 'fut_parado' } });
@@ -259,6 +259,23 @@ export async function iniciarVida(H) {
     p.n.rotation.y += d * Math.min(1, dt * 8);
   }
 
+  // menino dos mastros: cumprimenta o policial quando ele chega perto (voz ElevenLabs + boca pelo volume da fala)
+  const FALA_MENINO = 'Oi, policial! Veio visitar a escola? A diretora tá lá dentro, na secretaria. Eu vou ali jogar bola com o pessoal, tá bom?';
+  const PJ = new THREE.Vector3(); let menDepois = 0;
+  function falaMenino(dt, t) {
+    const n = menino.n, u = n.userData; if (!n.visible) return;
+    camera.getWorldPosition(PJ); const d = Math.hypot(PJ.x - n.position.x, PJ.z - n.position.z);
+    if (!u.fala && d < 2.6 && t > menDepois && window.__som?.tem('fala_menino_mastro')) {
+      const seg = window.__som.duracao('fala_menino_mastro') || 7;
+      const med = window.__som.tocar('fala_menino_mastro', n.position.clone().setY(n.position.y + 1.35), true);
+      u.fala = { medidor: typeof med === 'function' ? med : null, sintetica: typeof med !== 'function', ate: t + seg * 1000 };
+      H.legenda?.('Aluno', FALA_MENINO, seg + .6); menDepois = t + seg * 1000 + 45000;      // nao repete logo em seguida
+    }
+    let giro = menino.fixo.giro;                                   // vira o corpo para o policial enquanto fala
+    if (u.fala) giro = Math.atan2(PJ.x - n.position.x, PJ.z - n.position.z);
+    let dg = giro - n.rotation.y; dg = Math.atan2(Math.sin(dg), Math.cos(dg)); n.rotation.y += dg * Math.min(1, dt * 3);
+    H.animarRosto?.(n, dt, t); H.olharNPC?.(n, dt, PJ);
+  }
   function quadro(dt) {
     const t = performance.now();
     for (const f of ventiladores) {
@@ -289,6 +306,7 @@ export async function iniciarVida(H) {
       let d = Math.atan2(V.x, V.z) - p.n.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
       p.n.rotation.y += d * Math.min(1, dt * 6);
     }
+    falaMenino(dt, performance.now());             // depois do mixer: cabeca e boca por cima da animacao
   }
   const api = { J, bola, quadro, mostrar, criseInicio, disparo, evacuar, normal, emCrise: () => modo === 'crise' };
   window.__vida = { ...api, pessoas, ventiladores };
