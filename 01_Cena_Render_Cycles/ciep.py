@@ -2154,6 +2154,25 @@ for fy, lado in ((0.0, -1), (PROF, 1)):
         xc = X0 + MOD * (k + .5)
         if PX0 < xc < PX1 and (fy == 0.0 or xc < 20.0):
             basculante("Sala_Janela_Basculante_%d_%d" % (k, lado), xc, fy - lado * .16, zb_ + .92 + Hj / 2, JW - .14, Hj - .04, -lado)
+# persiana de laminas ABERTAS nas salas acessiveis (pedido do autor, 30/11): no lugar da imagem de persiana fechada, laminas
+# de verdade inclinadas ~35 graus; o sol da manha (que bate na fachada da frente, y = 0) passa entre elas e o bake grava as
+# faixas de luz no chao e nas carteiras. Por fora continua parecendo persiana.
+M.update({"lamina_pers": mat("Persiana_Lamina", "#e6e8e4", .55)})
+_n_lam = 0
+for fy, lado in ((0.0, -1), (PROF, 1)):
+    zc_ = Z1 + PISO / 2; zb_ = zc_ - .05 - JH / 2; Hj = JH - .92
+    for k in range(NM):
+        xc = X0 + MOD * (k + .5)
+        if not (PX0 < xc < PX1 and (fy == 0.0 or xc < 20.0)): continue
+        for o in [o for o in bpy.data.objects if o.name.startswith(("Fachada_Janela", "Fachada_Janela_Externa")) and abs(o.location.x - xc) < .6
+                  and abs(o.location.y - fy) < .3 and Z1 < o.location.z < Z2]: bpy.data.objects.remove(o, do_unlink=True)
+        for j in range(int((Hj - .08) / .075)):
+            box("Sala_Persiana_Lamina", (JW - .16, .07, .004), (xc, fy - lado * .1, zb_ + .92 + .06 + j * .075), M["lamina_pers"], C_SOLTO,
+                rot=(lado * math.radians(35), 0, 0)); _n_lam += 1
+        for dx in (-(JW - .16) / 2 + .15, (JW - .16) / 2 - .15):          # cordoes da persiana
+            box("Sala_Persiana_Cordao", (.004, .004, Hj - .06), (xc + dx, fy - lado * .1, zb_ + .92 + Hj / 2), M["lamina_pers"], C_SOLTO)
+        box("Sala_Persiana_Trilho", (JW - .12, .06, .04), (xc, fy - lado * .1, zb_ + .92 + Hj - .02), M["aluminio_jan"], C_SOLTO)
+say("[SALA] persianas abertas: %d laminas" % _n_lam)
 
 # 3) portas das salas do 1o andar: batente de madeira pintada; folhas abertas (202, 203, 204) com macaneta e marca de mao
 M.update({"batente": mat("Batente_Madeira_Pintada", "#e8e4d8", .55)})
@@ -2837,6 +2856,14 @@ if _qa and _lg:
     if _pr:
         _t = bpy.data.objects.new("Recepcao_Placa_Azul", _pr); C_SOLTO.objects.link(_t)
         _t.location = (-9.869, 6.4, FZ + 1.52); _t.rotation_euler = (0, 0, PI / 2); _t.scale = (3.2, 3.2, 3.2)    # frente -y -> +x; 1,28 x 0,51 m como na foto
+    # parede da recepcao que da para a direcao (x = -2, face em x = -2,10 virada para -x): barra azul, quadro de comunicados e
+    # longarina de 3 lugares a esquerda da porta (y > 5,9), como a referencia do autor
+    for y0, y1 in ((3.1, 5.0), (5.9, 9.9)): box("Recepcao_Barra", (.012, y1 - y0, 1.4), (-2.106, (y0 + y1) / 2, FZ + .7), M["barra_az"], C_TER)
+    _qc, _l3 = _malha_glb("quadro_comunicados_realista.glb"), _malha_glb("longarina_3_lugares_realista.glb")
+    if _qc:
+        _t = bpy.data.objects.new("Recepcao_Quadro_Comunicados", _qc); C_SOLTO.objects.link(_t); _t.location = (-2.117, 7.6, FZ + 1.62); _t.rotation_euler = (0, 0, PI / 2)   # frente +y -> -x
+    if _l3:
+        _t = bpy.data.objects.new("Recepcao_Longarina_3", _l3); C_SOLTO.objects.link(_t); _t.location = (-2.41, 7.6, FZ); _t.rotation_euler = (0, 0, -PI / 2)        # encosto (+y) -> parede (+x)
     say("[AUTOR] recepcao: quadro de avisos e longarina azul")
 _ca = _malha_glb("cadeira_atendimento_azul_realista.glb")     # direcao (visitas e diretora) e atendente da recepcao (no lugar das de plastico branco)
 if _ca:
