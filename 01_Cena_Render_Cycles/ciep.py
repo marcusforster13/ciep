@@ -2472,7 +2472,7 @@ adesivo_parede_baixo("Sujeira_Umidade_Banheiro", (-18.6, 17.9), (-1, 0), 1.1, .6
 adesivo_parede_baixo("Sujeira_Gordura_Fogao", (-43.5, 20.2), (0, 1), 2.3, 1.05, FZ + .88, M_GORDURA[0], FZ + 1.45)
 adesivo_parede_baixo("Sujeira_Gordura_Pia", (-39.4, 20.2), (0, 1), 2.9, .55, FZ + .93, M_GORDURA[1], FZ + 1.3)
 # patio: chiclete pisado na frente dos bancos e no caminho do portao; folhas secas embaixo dos jacarandas; poca seca
-for k, (x, y) in enumerate(((-14, -7.9), (-20, -7.9), (14, -7.9), (28, -7.9), (-12.9, -22), (13.1, -22), (2.5, -33), (2.5, -26), (2.0, -16))):
+for k, (x, y) in enumerate(()):                                  # chiclete retirado a pedido do autor (30/11): pintas ficaram artificiais
     adesivo_chao("Sujeira_Chiclete_%d" % k, x + ru.uniform(-.3, .3), y, 2.6, 2.6, ru.uniform(0, PI), M_CHICLETE[k % 2], FZ, folga=.003)
 for k, (x, y) in enumerate(((-24.0, -24.0), (24.0, -31.0))):
     adesivo_chao("Sujeira_Folhas_Secas_%d" % k, x + .3, y - .2, 5.5, 5.5, ru.uniform(0, PI), M_FOLHAS, FZ, folga=.004)
@@ -2839,16 +2839,26 @@ if _qa and _lg:
         _t = bpy.data.objects.new("Recepcao_Placa_Azul", _pr); C_SOLTO.objects.link(_t)
         _t.location = (-9.869, 6.4, FZ + 1.52); _t.rotation_euler = (0, 0, PI / 2); _t.scale = (3.2, 3.2, 3.2)    # frente -y -> +x; 1,28 x 0,51 m como na foto
     say("[AUTOR] recepcao: quadro de avisos e longarina azul")
-_ca = _malha_glb("cadeira_atendimento_azul_realista.glb")     # cadeiras de visita da mesa da direcao (no lugar das de plastico branco)
+_ca = _malha_glb("cadeira_atendimento_azul_realista.glb")     # direcao (visitas e diretora) e atendente da recepcao (no lugar das de plastico branco)
 if _ca:
     _n = 0
-    for o in [o for o in bpy.data.objects if o.name.startswith("Direcao_Cadeira_Visita")]:
-        _t = bpy.data.objects.new("Direcao_Cadeira_Visita_Autor", _ca); C_SOLTO.objects.link(_t)
-        _t.location = (o.location.x, o.location.y, o.location.z); _t.rotation_euler = (0, 0, o.rotation_euler.z)   # olha para -y, como a de plastico
+    for o in [o for o in bpy.data.objects if o.name.startswith(("Direcao_Cadeira_Visita", "Direcao_Cadeira_Diretora", "Recepcao_Cadeira_Atendente")) and not o.name.endswith("_Autor")]:
+        _t = bpy.data.objects.new(o.name.split(".")[0] + "_Autor", _ca); C_SOLTO.objects.link(_t)
+        _t.location = (o.location.x, o.location.y, o.location.z); _t.rotation_euler = (0, 0, PI / 2 if o.name.startswith("Recepcao") else o.rotation_euler.z)   # olha para -y como a de plastico; a da atendente vira para o balcao (+x)
         bpy.data.objects.remove(o, do_unlink=True); _n += 1
-    say("[AUTOR] cadeira de atendimento azul em %d lugar(es) da direcao" % _n)
-else:
-    trocar_peca("mural_recepcao_realista.glb", [sorted(_obs(r"^Recepcao_Mural(_Aviso|_Titulo)?(\.\d+)?$"), key=lambda o: o.name != "Recepcao_Mural")])      # o titulo vem no modelo
+    say("[AUTOR] cadeira de atendimento azul em %d lugar(es) (direcao e recepcao)" % _n)
+# estante da direcao (x 5,35 .. 5,85, y 8,0 .. 9,2, frente para -x) com os materiais do autor, como a referencia dele (30/11).
+# Vao livre das prateleiras: 1,60 e 1,26 -> 31 cm; as de baixo -> 21-24 cm (so caixa bege, pilha e caixa cinza reduzida).
+# Pecas com a frente (etiquetas, lombadas) em -y: giro de -90 graus vira a frente para a sala (-x).
+_n = 0
+for arq, y, z, esc in (("livros_em_pe", 8.95, 1.60, 1), ("livros_em_pe", 8.66, 1.60, 1), ("ficharios", 8.98, 1.26, 1), ("ficharios", 8.75, 1.26, 1),
+                       ("caixas_bege", 8.72, .99, 1), ("pilha_livros", 8.3, .74, 1), ("caixas_cinzas", 8.4, .24, .78)):
+    _me = _malha_glb("estante_%s_realista.glb" % arq)
+    if not _me: continue
+    _prof = max(v.co.y for v in _me.vertices) - min(v.co.y for v in _me.vertices)
+    _t = bpy.data.objects.new("Direcao_Estante_" + arq, _me); C_SOLTO.objects.link(_t)
+    _t.location = (5.346 + .03 + _prof * esc / 2, y, z + .002); _t.rotation_euler = (0, 0, -PI / 2); _t.scale = (esc, esc, esc); _n += 1
+say("[AUTOR] estante da direcao com %d grupos de material" % _n)
 trocar_peca("quadro_avisos_direcao_realista.glb", [_obs(r"^Direcao_Quadro_(Avisos|Papel)")])
 trocar_peca("placa_escola_realista.glb", [sorted([c for c in bpy.data.objects["Placa_Escola"].children if c.type == "MESH"], key=lambda c: not c.name.startswith("Placa_Escola_Chapa"))]
             if "Placa_Escola" in bpy.data.objects else [])
