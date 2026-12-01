@@ -199,6 +199,7 @@ M["piso_corredor"] = mat("Piso_Corredor", "#3c3e41", .45)   # corredores: piso g
 M["azulejo"] = mat("Azulejo_Branco", "#e8e6df", .2)          # textura CC0 long_white_tiles
 M["persiana"] = tela_mat("Janela_Persiana", np_image("janela_persiana", tex_persiana()), 0)
 M["persiana_ext"] = tela_mat("Janela_Persiana_Externa", np_image("janela_persiana_ext", tex_persiana_ext()), 0)
+M["persiana_ext"].use_backface_culling = True                   # so vista de fora (de dentro aparecem as laminas abertas)
 
 # ------------------------------------------------------------------ geometria (mesmas funcoes do Cassino clandestino)
 def finish(name, bm, loc, mats, col, parent=None, rot=(0, 0, 0), smooth=False, bevel=0.0, seg=2):
@@ -980,10 +981,10 @@ for x, y, s_ in ((-14.95, YC0, 1), (12.95, YC0, 1), (-9.05, YC1, -1), (-2.05, YC
     porta_corredor(x, y, s_)
 
 # ---- recepcao (x -10 .. -2, y 3 .. 10)
-r = vazio("Recepcao_Balcao", (-9.0, 6.4, FZ), C_MOV, PI / 2)
+r = vazio("Recepcao_Balcao", (-8.6, 6.4, FZ), C_MOV, PI / 2)      # 40 cm mais longe da parede (pedido do autor, 01/12)
 box("Recepcao_Balcao_Frente", (2.8, .5, 1.05), (0, 0, .525), M["mad_cl"], C_MOV, r)
 box("Recepcao_Balcao_Tampo", (3.0, .65, .04), (0, .05, 1.07), M["mad_cl"], C_MOV, r)
-modelo_ph("Recepcao_Cadeira_Atendente", "plastic_monobloc_chair_01", (-9.6, 6.4, FZ), -PI / 2, C_SOLTO, max_tris=3000)
+modelo_ph("Recepcao_Cadeira_Atendente", "plastic_monobloc_chair_01", (-9.25, 6.4, FZ), -PI / 2, C_SOLTO, max_tris=3000)
 box("Recepcao_Mural", (2.4, .03, 1.2), (-3.4, BY0 + .15, FZ + 1.95), M["cortica"], C_TER)
 for k in range(7):
     box("Recepcao_Mural_Aviso", (rnd.uniform(.25, .4), .01, rnd.uniform(.3, .4)), (-4.4 + k * .3 + rnd.uniform(-.05, .05), BY0 + .17, FZ + 1.75 + (k % 2) * .4), M[("papel", "papel_am", "papel_az")[k % 3]], C_SOLTO)
@@ -1267,14 +1268,14 @@ if not peca_glb("I_Monitor_Cameras_Notebook_Peca", "notebook_cassino.glb", rn, {
     quadro("I_Monitor_Cameras_Imagem", (0, .025, .25), "+y", .5, .3, M["tela"], C_INT, r)
 else: notebook_texturas()
 box("I_Monitor_Cameras_DVR", (.36, .26, .06), (.45, 0, .03), M["preto"], C_INT, r)
-r = item("I_Pasta_Frequencia", (-8.95, 7.2, FZ + 1.09), PI / 2 + .1)
+r = item("I_Pasta_Frequencia", (-8.55, 7.2, FZ + 1.09), PI / 2 + .1)
 box("I_Pasta_Frequencia_Capa", (.32, .24, .03), (0, 0, .015), M["peit_verm"], C_INT, r)
 r = item("I_Livro_Ocorrencias", (2.15, 6.75, FZ + .77), -.2)
 box("I_Livro_Ocorrencias_Capa", (.3, .21, .035), (0, 0, .018), M["preto"], C_INT, r)
 r = item("I_Mochila", (-13.4, 18.3, FZ), .3)
 box("I_Mochila_Corpo", (.32, .18, .42), (0, 0, .21), M["mochila"], C_INT, r, bevel=.05)
 box("I_Mochila_Bolso", (.24, .05, .18), (0, -.1, .14), M["mochila2"], C_INT, r, bevel=.02)
-r = item("I_Telefone", (-8.95, 5.6, FZ + 1.09), PI / 2)
+r = item("I_Telefone", (-8.55, 5.6, FZ + 1.09), PI / 2)
 box("I_Telefone_Base", (.2, .22, .06), (0, 0, .03), M["branco"], C_INT, r, bevel=.01)
 box("I_Telefone_Fone", (.05, .2, .045), (-.05, 0, .075), M["branco"], C_INT, r, bevel=.015)
 
@@ -1344,7 +1345,8 @@ box("Hidrante_Vidro", (.6, .02, .6), (-0.2, YC1 - .31, FZ + 1.4), M["vidro"], C_
 texto("Hidrante_Texto", "INCÊNDIO", .07, (-0.2, YC1 - .33, FZ + 1.75), "-y", M["texto_br"], C_SOLTO)
 # (placas verdes de saida retiradas a pedido do autor)
 # cameras de seguranca
-for k, (x, y, z, rz) in enumerate(((-7.5, .7, PD - .15, PI), (BX0 + .3, 11.5, PD - .15, PI / 2), (BX1 - .3, 11.5, PD - .15, -PI / 2), (PX + 3.25, -38.0, 2.95, 0))):      # as do corredor com a lente para dentro
+for k, (x, y, z, rz) in enumerate(((BX0 + .3, 11.5, PD - .15, PI / 2),      # (a da galeria da entrada saiu: flutuava sob o arco - pedido do autor, 01/12)
+                                    (BX1 - .3, 11.5, PD - .15, -PI / 2), (PX + 3.25, -38.0, 2.95, 0))):      # as do corredor com a lente para dentro
     modelo_ph("Camera_Seguranca_%d" % k, "security_camera_01", (x, y, FZ + z - .25), rz, C_SOLTO, alt=.25)
 # ar-condicionado split (direcao, recepcao, sala 104)
 for k, (x, y, rz) in enumerate(((3.5, YC0 - .1, PI), (-6.0, YC0 - .1, PI), (11.9, 16.0, PI / 2))):
@@ -2166,7 +2168,11 @@ for fy, lado in ((0.0, -1), (PROF, 1)):
         if not (PX0 < xc < PX1 and (fy == 0.0 or xc < 20.0)): continue
         for o in [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("Fachada_Janela")]:
             c_ = sum((o.matrix_world @ v.co for v in o.data.vertices), Vector()) / max(1, len(o.data.vertices))   # a malha vem em coordenada de mundo
-            if abs(c_.x - xc) < .6 and abs(c_.y - fy) < .3 and Z1 < c_.z < Z2: bpy.data.objects.remove(o, do_unlink=True)
+            if not (abs(c_.x - xc) < .6 and abs(c_.y - fy) < .3 and Z1 < c_.z < Z2): continue
+            if o.name.startswith("Fachada_Janela_Externa"):                   # vista da rua continua igual (pedido do autor, 01/12):
+                for v_ in ("visible_shadow", "visible_diffuse", "visible_glossy", "visible_transmission"): setattr(o, v_, False)   # nao barra o sol nem a luz
+                continue                                                      # (de dentro ela some: material de um lado so)
+            bpy.data.objects.remove(o, do_unlink=True)
         for j in range(int((Hj - .08) / .075)):
             box("Sala_Persiana_Lamina", (JW - .16, .07, .004), (xc, fy - lado * .1, zb_ + .92 + .06 + j * .075), M["lamina_pers"], C_SOLTO,
                 rot=(lado * math.radians(48), 0, 0)); _n_lam += 1
@@ -2374,13 +2380,13 @@ for k, (a, b, y, s_) in enumerate(((14.5, 15.4, PC0, -1), (24.5, 25.4, PC0, -1),
     adesivo_chao("Sujeira_Porta_Corredor_%d" % k, (a + b) / 2, y - s_ * .55, 1.3, .9, PI / 2, M_DESGASTE[k % 3], P1Z)
     adesivo_chao("Sujeira_Porta_Sala_%d" % k, (a + b) / 2 + .2, y + s_ * .75, 1.6, 1.0, PI / 2 + ru.uniform(-.3, .3), M_DESGASTE[(k + 2) % 3], P1Z)
 # manchas secas de liquido derramado
-for k, (x, y, zr, t) in enumerate(((-6.3, 10.9, FZ, .55), (4.4, 12.1, FZ, .4), (15.8, 11.7, FZ, .5), (21.5, 10.4, P1Z, .45),
-                                    (31.2, 11.6, P1Z, .6), (13.1, 4.6, P1Z, .35), (27.4, 6.8, P1Z, .4), (37.0, 2.6, P1Z, .5), (16.6, 17.5, P1Z, .4))):
+for k, (x, y, zr, t) in enumerate(((4.4, 12.1, FZ, .4), (31.2, 11.6, P1Z, .6),      # uma mancha so em cada corredor (pedido do autor, 01/12)
+                                    (13.1, 4.6, P1Z, .35), (27.4, 6.8, P1Z, .4), (37.0, 2.6, P1Z, .5), (16.6, 17.5, P1Z, .4))):
     adesivo_chao("Sujeira_Mancha_Piso_%d" % k, x, y, t * 1.2, t, ru.uniform(0, PI), M_MANCHA_PISO[k % 3], zr)
 # salas de cima: cadeira arrastada (atras de parte das carteiras), rodape e encosto de cadeira na parede do fundo
 for nome, x0, x1, y0, y1 in (("Sala_201", 10.0, 20.0, .5, PC0), ("Sala_202", 20.0, 30.0, .5, PC0), ("Sala_203", 30.0, 40.0, .5, PC0), ("Sala_204", 10.0, 20.0, PC1, PROF - .5)):
     yc = (y0 + y1) / 2
-    for j in range(7):
+    for j in range(0):                                            # riscos de cadeira retirados a pedido do autor (30/11)
         adesivo_chao("Sujeira_Arrasto_%s" % nome, x0 + 2.8 + ru.randrange(5) * 1.5 + .75 + ru.uniform(-.15, .15), y0 + 1.6 + ru.uniform(0, y1 - y0 - 3.2),
                      .8, .64, ru.uniform(-.4, .4), M_ARRASTO[j % 2], P1Z, folga=.0015)
     for j, (ya, yb) in enumerate(((y0 + .6, yc - .4), (yc + .4, y1 - .6))):
@@ -2770,6 +2776,8 @@ if _tampa:
     _pv = Vector((0, .225, .432))
     _cz = Vector((0, 0, .436))                         # vira de face: lado liso para fora, apoios de borracha contra a parede
     _tampa.transform(Matrix.Translation(_cz) @ Matrix.Rotation(math.pi, 4, "Y") @ Matrix.Translation(-_cz))
+    _cy = Vector((0, -.037, 0))                         # e gira no comprimento: ponta arredondada em cima, lado reto na dobradica (pedido do autor, 01/12)
+    _tampa.transform(Matrix.Translation(_cy) @ Matrix.Rotation(math.pi, 4, "Z") @ Matrix.Translation(-_cy))
     _tampa.transform(Matrix.Translation(_pv) @ Matrix.Rotation(math.radians(-100), 4, "X") @ Matrix.Translation(-_pv))
     for _v in [o for o in bpy.data.objects if o.type == "MESH" and o.data.name.startswith("Autor_vaso_sanitario")]:
         _t = bpy.data.objects.new(_v.name + "_Tampa", _tampa); C_SOLTO.objects.link(_t); _t.matrix_world = _v.matrix_world.copy()
@@ -2896,6 +2904,127 @@ for k, (x, y) in enumerate(((-24.0, -24.0), (24.0, -31.0))):
     ok, loc, nor, ob = _raio_ate(Vector((x + 2.2, y - .2, FZ + .6)), Vector((0, 0, -1)), 1.2)        # piso fora do canteiro
     _t = bpy.data.objects.new("Sujeira_Folhas_Secas_%d" % k, _fs); C_SOLTO.objects.link(_t)
     _t.location = (x + .3, y - .2, (loc.z if ok else FZ) + .004); _t.rotation_euler = (0, 0, ang)
+# bandeira do Estado do Rio ENROLADA no mastro do meio, parada (pedido do autor, 01/12): tecido azul e branco enrolado
+# com dobras; o brasao nao aparece (fica dentro do rolo - e o projeto nao usa brasao oficial)
+def tex_bandeira_rj(W=128, H=256):
+    yy, xx = np.mgrid[0:H, 0:W]; u, v = xx / W, yy / H
+    faixa = (np.floor(u * 4 + v * 1.6) % 2).astype(float)          # quartos azul/branco vistos torcidos no rolo
+    sombra = .82 + .18 * np.abs(np.sin(u * PI * 10))                  # dobras
+    rgb = np.zeros((H, W, 3)); azul = np.array((.06, .2, .52)); branco = np.array((.93, .93, .9))
+    rgb[:] = azul * faixa[..., None] + branco * (1 - faixa[..., None]); rgb *= sombra[..., None]
+    return rgb
+def bandeira_enrolada(nome, x, y, ztop, L=1.35, nseg=16, nz=14):
+    bm = bmesh.new(); uvl = bm.loops.layers.uv.new(); rings = []
+    for j in range(nz + 1):
+        t = j / nz; r0 = .052 + .055 * math.sin(t * PI) ** .7 * (1 - .4 * t)
+        rings.append([bm.verts.new((x + r0 * (1 + .18 * math.sin(a * 5 + t * 9)) * math.cos(a), y + r0 * (1 + .18 * math.sin(a * 5 + t * 9)) * math.sin(a), ztop - t * L))
+                      for a in [2 * PI * i / nseg for i in range(nseg)]])
+    for j in range(nz):
+        for i in range(nseg):
+            i2 = (i + 1) % nseg
+            f = bm.faces.new((rings[j + 1][i], rings[j + 1][i2], rings[j][i2], rings[j][i]))       # normal para fora
+            for lp, c in zip(f.loops, ((i / nseg, 1 - (j + 1) / nz), ((i + 1) / nseg, 1 - (j + 1) / nz), ((i + 1) / nseg, 1 - j / nz), (i / nseg, 1 - j / nz))): lp[uvl].uv = c
+    me = bpy.data.meshes.new(nome); bm.to_mesh(me); bm.free()
+    for pl in me.polygons: pl.use_smooth = True
+    me.materials.append(_mat_img("bandeira_rj_enrolada", tex_bandeira_rj()))
+    ob = bpy.data.objects.new(nome, me); C_SOLTO.objects.link(ob); return ob
+bandeira_enrolada("Mastro_Bandeira_RJ", -8.2, -12.5, FZ + 8.9 - .18)
+
+# ---- detalhes de realismo (pedido do autor, 01/12) ----
+# 1) tomadas, interruptores amarelados e canaleta branca de fio aparente (salas, corredores, recepcao, direcao).
+#    Cada peca acha a parede com um raio numa altura livre e encosta nela, virada para fora.
+M.update({"interruptor": mat("Interruptor_Amarelado", "#e4dcc3", .45), "tecla": mat("Interruptor_Tecla", "#d6cdb2", .4),
+          "canaleta": mat("Canaleta_PVC", "#ece8de", .5), "furo_tomada": mat("Tomada_Furo", "#3a3631", .6)})
+_n_el = [0, 0]
+def _parede(origem, direcao, z_raio, dist=3.0):
+    d = Vector((direcao[0], direcao[1], 0)).normalized()
+    ok, loc, nor, ob = _raio_ate(Vector((origem[0], origem[1], z_raio)), d, dist)
+    if not ok or abs(nor.z) > .2: _n_el[1] += 1; return None
+    nor = Vector((nor.x, nor.y, 0)).normalized()
+    if nor.dot(d) > 0: nor = -nor
+    return Vector((loc.x, loc.y, 0)), nor, math.atan2(-nor.x, nor.y)
+def _peca_parede(nome, p, z, tam, m, saliente=0.0):
+    loc, nor, rz = p; c = loc + nor * (tam[1] / 2 + saliente) + Vector((0, 0, z))
+    box(nome, tam, tuple(c), m, C_SOLTO, rot=(0, 0, rz), bevel=min(.004, tam[1] / 3))
+def interruptor(nome, origem, direcao, zf, z_raio, z_teto):
+    p = _parede(origem, direcao, z_raio)
+    if not p: return
+    _peca_parede(nome, p, zf + 1.2, (.08, .012, .12), M["interruptor"]); _peca_parede(nome + "_Tecla", p, zf + 1.2, (.03, .008, .055), M["tecla"], .012)
+    _peca_parede(nome + "_Canaleta", p, (zf + 1.27 + z_teto) / 2, (.035, .018, z_teto - zf - 1.27), M["canaleta"]); _n_el[0] += 1
+def tomada(nome, origem, direcao, zf, z_raio, z=.3):
+    p = _parede(origem, direcao, z_raio)
+    if not p: return
+    _peca_parede(nome, p, zf + z, (.08, .012, .08), M["interruptor"]); _peca_parede(nome + "_Furo", p, zf + z, (.03, .004, .03), M["furo_tomada"], .012); _n_el[0] += 1
+for nome, x0, x1, y0, y1, a, b, yp, s_ in (("Sala_201", 10.0, 20.0, .5, PC0, 14.5, 15.4, PC0, -1), ("Sala_202", 20.0, 30.0, .5, PC0, 24.5, 25.4, PC0, -1),
+                                           ("Sala_203", 30.0, 40.0, .5, PC0, 34.5, 35.4, PC0, -1), ("Sala_204", 10.0, 20.0, PC1, PROF - .5, 14.5, 15.4, PC1, 1)):
+    zt = P1Z + PD1 - .05; yc = QUADRO_Y.get(nome, (y0 + y1) / 2)
+    interruptor(nome + "_Interruptor", (b + .28, yp + s_ * 1.2), (0, -s_), P1Z, P1Z + 1.3, zt)        # ao lado da porta, por dentro
+    for yy in (y0 + 2.0, y1 - 2.0): tomada(nome + "_Tomada", (x1 - 1.0, yy), (1, 0), P1Z, P1Z + 1.3)   # parede do fundo
+    tomada(nome + "_Tomada", (x0 + 1.0, yc + 2.6), (-1, 0), P1Z, P1Z + .5)                             # junto da mesa do professor
+for x, yo, dy in ((-11.5, 11.5, -1), (-3.0, 11.5, -1), (9.5, 11.5, -1), (-5.5, 11.5, 1), (4.0, 11.5, 1), (12.0, 11.5, 1)):
+    tomada("Corredor_Tomada", (x, yo), (0, dy), FZ, FZ + .6, .35)
+for x in (12.0, 22.0, 32.0): tomada("Pav1_Corredor_Tomada", (x, (PC0 + PC1) / 2), (0, -1), P1Z, P1Z + .6, .35)
+interruptor("Recepcao_Interruptor", (-3.0, 4.55), (1, 0), FZ, FZ + 1.3, FZ + PD - .05)                 # junto da porta da direcao
+tomada("Recepcao_Tomada", (-9.3, 7.5), (-1, 0), FZ, FZ + .6)                                           # atras do balcao
+interruptor("Direcao_Interruptor", (-1.0, 6.2), (-1, 0), FZ, FZ + 1.3, FZ + PD - .05)                  # por dentro da direcao
+say("[DETALHE] tomadas e interruptores: %d colocados, %d pulados" % tuple(_n_el))
+# 2) direcao como a referencia: impressora e vaso de planta em cima do arquivo de aco; ventilador de teto
+M.update({"impressora": mat("Impressora_Cinza_Claro", "#d8d9da", .4), "impressora_esc": mat("Impressora_Cinza_Escuro", "#55585c", .45)})
+_zi = FZ + .72
+box("Direcao_Impressora", (.30, .32, .15), (-1.52, 9.6, _zi + .075), M["impressora"], C_SOLTO, bevel=.012)
+box("Direcao_Impressora_Tampa", (.28, .2, .02), (-1.52, 9.64, _zi + .16), M["impressora_esc"], C_SOLTO, bevel=.005)
+box("Direcao_Impressora_Bandeja", (.22, .1, .012), (-1.52, 9.40, _zi + .05), M["impressora_esc"], C_SOLTO)
+box("Direcao_Impressora_Papel", (.2, .09, .004), (-1.52, 9.40, _zi + .059), M["papel"], C_SOLTO)
+modelo_ph("Direcao_Vaso_Planta", "potted_plant_01", (-1.31, 9.6, _zi), 0, C_SOLTO, alt=.32, max_tris=3000)
+modelo_ph("Direcao_Ventilador_Teto", "ceiling_fan", (2.0, 6.3, FZ + PD - .03 - .42), 0, C_SOLTO, alt=.42, max_tris=4000)
+# 3) mochilas e casacos pendurados no encosto de algumas cadeiras (o encosto fica 0,69 m atras do centro da carteira, em +x)
+M.update({"casaco_%d" % i: mat("Casaco_%d" % i, c, .9) for i, c in enumerate(("#2c3440", "#8a8d91", "#9b2a2a", "#3d5a80", "#1f1f22"))})
+_rm = random.Random(2012); _n_pend = 0
+for nome, x0, x1, y0, y1 in (("Sala_201", 10.0, 20.0, .5, PC0), ("Sala_202", 20.0, 30.0, .5, PC0), ("Sala_203", 30.0, 40.0, .5, PC0), ("Sala_204", 10.0, 20.0, PC1, PROF - .5)):
+    cs = [o for o in bpy.data.objects if o.name.startswith(nome + "_Carteira") and o.type in ("MESH", "EMPTY") and o.parent is None]
+    for c in _rm.sample(cs, min(len(cs), 6)):
+        cx, cy, rz = c.location.x, c.location.y, c.rotation_euler.z
+        ex, ey = cx + .69 * math.cos(rz - PI / 2), cy + .69 * math.sin(rz - PI / 2)       # encosto (local -y girado)
+        fx, fy_ = math.cos(rz - PI / 2), math.sin(rz - PI / 2)                            # para tras da cadeira
+        if _rm.random() < .5:                                                            # mochila pendurada atras do encosto
+            box(nome + "_Mochila_Encosto", (.3, .14, .34), (ex + fx * .1, ey + fy_ * .1, P1Z + .62), M["moc_%d" % _rm.randrange(6)], C_SOLTO, rot=(0, 0, rz + _rm.uniform(-.15, .15)), bevel=.04)
+            box(nome + "_Mochila_Alca", (.2, .02, .06), (ex + fx * .03, ey + fy_ * .03, P1Z + .82), M["moc_%d" % _rm.randrange(6)], C_SOLTO, rot=(0, 0, rz), bevel=.008)
+        else:                                                                            # casaco jogado sobre o encosto
+            m_ = M["casaco_%d" % _rm.randrange(5)]
+            box(nome + "_Casaco", (.42, .1, .05), (ex, ey, P1Z + .85), m_, C_SOLTO, rot=(0, 0, rz), bevel=.02)
+            box(nome + "_Casaco", (.4, .025, .34), (ex + fx * .05, ey + fy_ * .05, P1Z + .68), m_, C_SOLTO, rot=(.06, 0, rz), bevel=.01)
+            box(nome + "_Casaco", (.38, .02, .16), (ex - fx * .04, ey - fy_ * .04, P1Z + .77), m_, C_SOLTO, rot=(-.05, 0, rz), bevel=.008)
+        _n_pend += 1
+say("[DETALHE] mochilas/casacos nos encostos: %d" % _n_pend)
+# 4) folhas A4 coladas com fita nos trechos livres dos corredores: meio tortas, com um canto de baixo descolando da parede
+def tex_aviso_a4(seed, W=126, H=178):
+    r = np.random.default_rng(seed); a = np.ones((H, W, 3)) * np.array((.96, .95, .91))
+    cor = np.array([(.15, .32, .62), (.72, .16, .14), (.1, .45, .25), (.85, .6, .1)][seed % 4])
+    a[10:30, 10:W - 10] = cor                                                        # titulo em faixa colorida
+    for k in range(r.integers(9, 14)):                                               # linhas de texto
+        y = 42 + k * 9; a[y:y + 3, 12:r.integers(55, W - 12)] = (.35, .35, .36)
+    a *= (.96 + .04 * r.random((H, W)))[..., None]
+    return np.clip(a, 0, 1)
+M_AVISOS = [_mat_img("aviso_a4_%d" % k, tex_aviso_a4(k)) for k in range(4)]
+M.update({"fita": mat("Fita_Adesiva", "#e9dfb8", .35, alpha=.7)})
+_ra = random.Random(112); _n_cart = 0
+def folha_colada(nome, x, y_parede, vir, zc, m, w=.21, h=.297):
+    global _n_cart
+    s_ = 1 if vir == "+y" else -1; nrm = Vector((0, s_, 0)); du = Vector(DIR_U[vir]); dv = Vector((0, 0, 1))
+    ang = _ra.uniform(-.09, .09); ca, sa = math.cos(ang), math.sin(ang); U = du * ca + dv * sa; V = -du * sa + dv * ca
+    c = Vector((x, y_parede + s_ * .1 + s_ * .006, zc)); canto = _ra.choice((0, 1))      # canto de baixo que descola (esq. ou dir.)
+    def pt(u, v):
+        k = max(0., (u - .7) / .3 if canto else (.3 - u) / .3) * max(0., (.3 - v) / .3)
+        return c + U * (u - .5) * w + V * (v - .5) * h + nrm * (.035 * k * k)
+    adesivo(nome, pt, 4, 4, C_SOLTO, mat_=m)
+    for su in (-1, 1):                                                                  # dois pedacos de fita nos cantos de cima
+        p_ = c + U * su * (w / 2 - .01) + V * (h / 2 - .01) + nrm * .002
+        box(nome + "_Fita", (.06, .002, .02), tuple(p_), M["fita"], C_SOLTO, rot=(0, -su * .7 + ang, math.atan2(-nrm.x, nrm.y)))
+    _n_cart += 1
+for x, yp, vir, zf in ((16.0, YC0, "+y", FZ), (18.2, YC0, "+y", FZ), (-3.4, YC1, "-y", FZ), (22.2, PC0, "+y", P1Z), (23.5, PC0, "+y", P1Z)):
+    folha_colada("Corredor_Aviso_Colado", x, yp, vir, zf + 1.45 + _ra.uniform(-.06, .06), M_AVISOS[_n_cart % 4])
+    if _ra.random() < .6: folha_colada("Corredor_Aviso_Colado", x + _ra.choice((-.32, .32)), yp, vir, zf + 1.42 + _ra.uniform(-.08, .08), M_AVISOS[(_n_cart + 1) % 4])
+say("[DETALHE] folhas coladas com fita nos corredores: %d" % _n_cart)
 trocar_peca("quadro_avisos_direcao_realista.glb", [_obs(r"^Direcao_Quadro_(Avisos|Papel)")])
 trocar_peca("placa_escola_realista.glb", [sorted([c for c in bpy.data.objects["Placa_Escola"].children if c.type == "MESH"], key=lambda c: not c.name.startswith("Placa_Escola_Chapa"))]
             if "Placa_Escola" in bpy.data.objects else [])

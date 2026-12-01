@@ -310,7 +310,7 @@ def interativo(ob):
 
 juntados = 0
 for col in list(bpy.data.collections):
-    objs = [o for o in col.objects if o.type == "MESH" and not interativo(o)]
+    objs = [o for o in col.objects if o.type == "MESH" and not interativo(o) and o.visible_shadow]   # sem sombra (vista de fora das janelas): fica separado, para nao perder o ajuste
     if len(objs) < 2:
         continue
     for o in objs:
