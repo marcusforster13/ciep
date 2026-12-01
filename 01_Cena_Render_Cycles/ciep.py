@@ -2936,6 +2936,8 @@ bandeira_enrolada("Mastro_Bandeira_RJ", -8.2, -12.5, FZ + 8.9 - .18)
 M.update({"interruptor": mat("Interruptor_Amarelado", "#e4dcc3", .45), "tecla": mat("Interruptor_Tecla", "#d6cdb2", .4),
           "canaleta": mat("Canaleta_PVC", "#ece8de", .5), "furo_tomada": mat("Tomada_Furo", "#3a3631", .6)})
 _n_el = [0, 0]
+_TOMADA = _malha_glb("tomada_realista.glb")
+_INTERR = _malha_glb("interruptor_canaleta_realista.glb")
 def _parede(origem, direcao, z_raio, dist=3.0):
     d = Vector((direcao[0], direcao[1], 0)).normalized()
     ok, loc, nor, ob = _raio_ate(Vector((origem[0], origem[1], z_raio)), d, dist)
@@ -2949,11 +2951,17 @@ def _peca_parede(nome, p, z, tam, m, saliente=0.0):
 def interruptor(nome, origem, direcao, zf, z_raio, z_teto):
     p = _parede(origem, direcao, z_raio)
     if not p: return
+    if _INTERR:                                                     # modelo do autor: frente -y, fundo em y = +0,010, base (placa) a 1,14 m, canaleta ate o teto
+        loc, nor, rz = p; t_ = bpy.data.objects.new(nome, _INTERR); C_SOLTO.objects.link(t_)
+        t_.location = (loc.x + nor.x * .010, loc.y + nor.y * .010, zf + 1.14); t_.rotation_euler = (0, 0, math.atan2(nor.x, -nor.y)); _n_el[0] += 1; return
     _peca_parede(nome, p, zf + 1.2, (.08, .012, .12), M["interruptor"]); _peca_parede(nome + "_Tecla", p, zf + 1.2, (.03, .008, .055), M["tecla"], .012)
     _peca_parede(nome + "_Canaleta", p, (zf + 1.27 + z_teto) / 2, (.035, .018, z_teto - zf - 1.27), M["canaleta"]); _n_el[0] += 1
 def tomada(nome, origem, direcao, zf, z_raio, z=.3):
     p = _parede(origem, direcao, z_raio)
     if not p: return
+    if _TOMADA:                                                     # modelo do autor: frente para -x, fundo (parede) em x = +0,010, base z = 0
+        loc, nor, rz = p; t_ = bpy.data.objects.new(nome, _TOMADA); C_SOLTO.objects.link(t_)
+        t_.location = (loc.x + nor.x * .010, loc.y + nor.y * .010, zf + z - .04); t_.rotation_euler = (0, 0, math.atan2(-nor.y, -nor.x)); _n_el[0] += 1; return
     _peca_parede(nome, p, zf + z, (.08, .012, .08), M["interruptor"]); _peca_parede(nome + "_Furo", p, zf + z, (.03, .004, .03), M["furo_tomada"], .012); _n_el[0] += 1
 for nome, x0, x1, y0, y1, a, b, yp, s_ in (("Sala_201", 10.0, 20.0, .5, PC0, 14.5, 15.4, PC0, -1), ("Sala_202", 20.0, 30.0, .5, PC0, 24.5, 25.4, PC0, -1),
                                            ("Sala_203", 30.0, 40.0, .5, PC0, 34.5, 35.4, PC0, -1), ("Sala_204", 10.0, 20.0, PC1, PROF - .5, 14.5, 15.4, PC1, 1)):
@@ -2971,21 +2979,29 @@ say("[DETALHE] tomadas e interruptores: %d colocados, %d pulados" % tuple(_n_el)
 # 2) direcao como a referencia: impressora e vaso de planta em cima do arquivo de aco; ventilador de teto
 M.update({"impressora": mat("Impressora_Cinza_Claro", "#d8d9da", .4), "impressora_esc": mat("Impressora_Cinza_Escuro", "#55585c", .45)})
 _zi = FZ + .72
-box("Direcao_Impressora", (.30, .32, .15), (-1.52, 9.6, _zi + .075), M["impressora"], C_SOLTO, bevel=.012)
-box("Direcao_Impressora_Tampa", (.28, .2, .02), (-1.52, 9.64, _zi + .16), M["impressora_esc"], C_SOLTO, bevel=.005)
-box("Direcao_Impressora_Bandeja", (.22, .1, .012), (-1.52, 9.40, _zi + .05), M["impressora_esc"], C_SOLTO)
-box("Direcao_Impressora_Papel", (.2, .09, .004), (-1.52, 9.40, _zi + .059), M["papel"], C_SOLTO)
+_imp = _malha_glb("impressora_realista.glb")                    # impressora do autor (mesmas medidas da provisoria)
+if _imp: _t = bpy.data.objects.new("Direcao_Impressora", _imp); C_SOLTO.objects.link(_t); _t.location = (-1.52, 9.51, _zi)
+else:
+    box("Direcao_Impressora", (.30, .32, .15), (-1.52, 9.6, _zi + .075), M["impressora"], C_SOLTO, bevel=.012)
+    box("Direcao_Impressora_Tampa", (.28, .2, .02), (-1.52, 9.64, _zi + .16), M["impressora_esc"], C_SOLTO, bevel=.005)
+    box("Direcao_Impressora_Bandeja", (.22, .1, .012), (-1.52, 9.40, _zi + .05), M["impressora_esc"], C_SOLTO)
+    box("Direcao_Impressora_Papel", (.2, .09, .004), (-1.52, 9.40, _zi + .059), M["papel"], C_SOLTO)
 modelo_ph("Direcao_Vaso_Planta", "potted_plant_01", (-1.31, 9.6, _zi), 0, C_SOLTO, alt=.32, max_tris=3000)
-modelo_ph("Direcao_Ventilador_Teto", "ceiling_fan", (2.0, 6.3, FZ + PD - .03 - .42), 0, C_SOLTO, alt=.42, max_tris=4000)
+# (ventilador de teto: a direcao ja tinha um, Direcao_Ventilador)
 # 3) mochilas e casacos pendurados no encosto de algumas cadeiras (o encosto fica 0,69 m atras do centro da carteira, em +x)
 M.update({"casaco_%d" % i: mat("Casaco_%d" % i, c, .9) for i, c in enumerate(("#2c3440", "#8a8d91", "#9b2a2a", "#3d5a80", "#1f1f22"))})
 _rm = random.Random(2012); _n_pend = 0
 for nome, x0, x1, y0, y1 in (("Sala_201", 10.0, 20.0, .5, PC0), ("Sala_202", 20.0, 30.0, .5, PC0), ("Sala_203", 30.0, 40.0, .5, PC0), ("Sala_204", 10.0, 20.0, PC1, PROF - .5)):
     cs = [o for o in bpy.data.objects if o.name.startswith(nome + "_Carteira") and o.type in ("MESH", "EMPTY") and o.parent is None]
     for c in _rm.sample(cs, min(len(cs), 6)):
-        cx, cy, rz = c.location.x, c.location.y, c.rotation_euler.z
-        ex, ey = cx + .69 * math.cos(rz - PI / 2), cy + .69 * math.sin(rz - PI / 2)       # encosto (local -y girado)
-        fx, fy_ = math.cos(rz - PI / 2), math.sin(rz - PI / 2)                            # para tras da cadeira
+        rz = c.rotation_euler.z
+        if c.type != "MESH": continue
+        vw = [c.matrix_world @ v.co for v in c.data.vertices]
+        topo = [v for v in vw if v.z > P1Z + .76]                                     # alto do encosto (acima do tampo da mesa)
+        if not topo: continue
+        cen = sum(vw, Vector()) / len(vw); e_ = sum(topo, Vector()) / len(topo)
+        ex, ey = e_.x, e_.y; dv_ = Vector((e_.x - cen.x, e_.y - cen.y, 0)).normalized()   # do centro da carteira para o encosto = para tras
+        fx, fy_ = dv_.x, dv_.y
         if _rm.random() < .5:                                                            # mochila pendurada atras do encosto
             box(nome + "_Mochila_Encosto", (.3, .14, .34), (ex + fx * .1, ey + fy_ * .1, P1Z + .62), M["moc_%d" % _rm.randrange(6)], C_SOLTO, rot=(0, 0, rz + _rm.uniform(-.15, .15)), bevel=.04)
             box(nome + "_Mochila_Alca", (.2, .02, .06), (ex + fx * .03, ey + fy_ * .03, P1Z + .82), M["moc_%d" % _rm.randrange(6)], C_SOLTO, rot=(0, 0, rz), bevel=.008)
@@ -3008,8 +3024,15 @@ def tex_aviso_a4(seed, W=126, H=178):
 M_AVISOS = [_mat_img("aviso_a4_%d" % k, tex_aviso_a4(k)) for k in range(4)]
 M.update({"fita": mat("Fita_Adesiva", "#e9dfb8", .35, alpha=.7)})
 _ra = random.Random(112); _n_cart = 0
+_FOLHA = _malha_glb("folha_colada_realista.glb")
+if _FOLHA:                                                          # modelo do autor (frente +y): centraliza em x/z e encosta o fundo em y = 0
+    vs_ = [v.co for v in _FOLHA.vertices]; mn_ = Vector([min(v[i] for v in vs_) for i in range(3)]); mx_ = Vector([max(v[i] for v in vs_) for i in range(3)])
+    _FOLHA.transform(Matrix.Translation((-(mn_.x + mx_.x) / 2, -mn_.y, -(mn_.z + mx_.z) / 2)))
 def folha_colada(nome, x, y_parede, vir, zc, m, w=.21, h=.297):
     global _n_cart
+    if _FOLHA:
+        s_ = 1 if vir == "+y" else -1; t_ = bpy.data.objects.new(nome, _FOLHA); C_SOLTO.objects.link(t_)
+        t_.location = (x, y_parede + s_ * .1 + s_ * .004, zc); t_.rotation_euler = (0, _ra.uniform(-.06, .06), 0 if s_ == 1 else PI); _n_cart += 1; return
     s_ = 1 if vir == "+y" else -1; nrm = Vector((0, s_, 0)); du = Vector(DIR_U[vir]); dv = Vector((0, 0, 1))
     ang = _ra.uniform(-.09, .09); ca, sa = math.cos(ang), math.sin(ang); U = du * ca + dv * sa; V = -du * sa + dv * ca
     c = Vector((x, y_parede + s_ * .1 + s_ * .006, zc)); canto = _ra.choice((0, 1))      # canto de baixo que descola (esq. ou dir.)
@@ -3022,8 +3045,8 @@ def folha_colada(nome, x, y_parede, vir, zc, m, w=.21, h=.297):
         box(nome + "_Fita", (.06, .002, .02), tuple(p_), M["fita"], C_SOLTO, rot=(0, -su * .7 + ang, math.atan2(-nrm.x, nrm.y)))
     _n_cart += 1
 for x, yp, vir, zf in ((16.0, YC0, "+y", FZ), (18.2, YC0, "+y", FZ), (-3.4, YC1, "-y", FZ), (22.2, PC0, "+y", P1Z), (23.5, PC0, "+y", P1Z)):
-    folha_colada("Corredor_Aviso_Colado", x, yp, vir, zf + 1.45 + _ra.uniform(-.06, .06), M_AVISOS[_n_cart % 4])
-    if _ra.random() < .6: folha_colada("Corredor_Aviso_Colado", x + _ra.choice((-.32, .32)), yp, vir, zf + 1.42 + _ra.uniform(-.08, .08), M_AVISOS[(_n_cart + 1) % 4])
+    folha_colada("Corredor_Aviso_Colado", x, yp, vir, zf + 1.78 + _ra.uniform(-.05, .05), M_AVISOS[_n_cart % 4])          # acima da barra azul (1,40 m)
+    if _ra.random() < .6: folha_colada("Corredor_Aviso_Colado", x + _ra.choice((-.32, .32)), yp, vir, zf + 1.75 + _ra.uniform(-.06, .06), M_AVISOS[(_n_cart + 1) % 4])
 say("[DETALHE] folhas coladas com fita nos corredores: %d" % _n_cart)
 trocar_peca("quadro_avisos_direcao_realista.glb", [_obs(r"^Direcao_Quadro_(Avisos|Papel)")])
 trocar_peca("placa_escola_realista.glb", [sorted([c for c in bpy.data.objects["Placa_Escola"].children if c.type == "MESH"], key=lambda c: not c.name.startswith("Placa_Escola_Chapa"))]
