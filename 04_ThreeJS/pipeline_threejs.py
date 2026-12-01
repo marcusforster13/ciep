@@ -274,21 +274,24 @@ if hdr_src:
 
 # ------------------------------------------------------------------ 4. exportar
 # texturas dos modelos prontos (carros): PNG grandes -> JPG de ate 1024 px (o .glb cai de ~40 MB para ~15 MB)
-def para_jpg(img, dados):
-    alfa = any(k in img.name.lower() for k in ("leaves", "alpha", "folha"))      # folhas das arvores: PNG, para manter o recorte
+def para_jpg(img, dados, tam=None):
+    nm_ = img.name.lower(); alfa = any(k in nm_ for k in ("leaves", "alpha")) or ("folha" in nm_ and "colada" not in nm_)      # folhas das arvores: PNG, para manter o recorte
     try:                                         # impressao digital do conteudo: textura editada com o mesmo nome refaz o cache
         bruto = img.packed_file.data if img.packed_file else open(bpy.path.abspath(img.filepath), "rb").read()
         dig = hashlib.md5(bruto).hexdigest()[:8]
     except Exception:                            # imagem gerada na hora (sem arquivo): impressao pelos pixels
         px = np.empty(len(img.pixels), np.float32); img.pixels.foreach_get(px); dig = hashlib.md5(px.tobytes()).hexdigest()[:8]
     base = "modelo_" + bpy.path.clean_name(img.name)
-    out = os.path.join(CACHE, base + "_" + dig + (".png" if alfa else ".jpg"))
+    lim = 2048 if img.name.startswith(("rebake_", "autor_placa_")) else 1024      # desenhos refeitos e texto das placas: 2048
+    if tam and lim == 1024:                       # peca pequena nao precisa de 1024 px (tomada, folha A4, vaso...): pesa menos no Quest
+        lim = 256 if tam < .35 else 512 if tam < 1.0 else 1024
+    if dados and lim < 2048: lim = max(256, lim // 2)          # relevo/rugosidade: metade da cor
+    out = os.path.join(CACHE, base + "_" + dig + "_%d" % lim + (".png" if alfa else ".jpg"))
     if not os.path.exists(out):
         for velho in os.listdir(CACHE):          # descarta as versoes anteriores da mesma textura
-            if re.fullmatch(re.escape(base) + r"(_[0-9a-f]{8}|_\d+x\d+)?\.(jpg|png)", velho): os.remove(os.path.join(CACHE, velho))
+            if re.fullmatch(re.escape(base) + r"(_[0-9a-f]{8}(_\d+)?|_\d+x\d+)?\.(jpg|png)", velho): os.remove(os.path.join(CACHE, velho))
         w, h = img.size
         copia = img.copy()
-        lim = 2048 if img.name.startswith(("rebake_", "autor_placa_")) else 1024      # desenhos refeitos e texto das placas: 2048
         if max(w, h) > lim:
             k = lim / max(w, h); copia.scale(max(1, int(w * k)), max(1, int(h * k)))
         copia.filepath_raw = out; copia.file_format = "PNG" if alfa else "JPEG"; copia.save(); bpy.data.images.remove(copia)
@@ -303,7 +306,7 @@ for m in bpy.data.materials:
         if n.type == "TEX_IMAGE" and n.image and n.image.size[0] and not n.image.name.startswith("modelo_"):
             dados = n.image.colorspace_settings.name == "Non-Color"
             try:
-                n.image = para_jpg(n.image, dados); n_jpg += 1
+                n.image = para_jpg(n.image, dados, m.get("tam_max")); n_jpg += 1
             except Exception as e:
                 say("aviso: textura %s nao convertida (%s)" % (n.image.name, e))
 say("%d texturas de modelos prontos convertidas para JPG" % n_jpg)

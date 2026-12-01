@@ -333,6 +333,8 @@ def modelo_ph(nome, asset, pos, rz=0.0, col=None, escala=1.0, max_tris=2000, alt
     if parent: ob.parent = parent
     k = escala if alt is None else alt / dims.z
     ob.location = pos; ob.rotation_euler = (0, 0, rz); ob.scale = (k, k, k)
+    for m in me.materials:                                                     # tamanho real (resolucao da textura no site)
+        if m: m["tam_max"] = max(float(m.get("tam_max", 0)), max(dims) * k)
     return ob
 
 def ponto(nome, x, y, olha=(0, -1), z=None):
@@ -2645,6 +2647,11 @@ def _malha_glb(arq, mats=None, sem_mat=None, dec=None, giro=0, rebake=False):
             for nd in m.node_tree.nodes:                 # imagens com nome do arquivo (as placas vem todas com "BaseColor")
                 if nd.type == "TEX_IMAGE" and nd.image and not nd.image.name.startswith(("rebake_", "autor_")):
                     nd.image.name = "autor_%s_%s" % (os.path.splitext(arq)[0], _re.sub(r"\.\d+$", "", nd.image.name))
+    vs_ = [v.co for v in me.vertices]                    # tamanho real da peca: o pipeline escolhe a resolucao da textura por ele
+    if vs_:
+        tam = max(max(v[i] for v in vs_) - min(v[i] for v in vs_) for i in range(3))
+        for m in me.materials:
+            if m and m.name.startswith("Modelo_"): m["tam_max"] = max(float(m.get("tam_max", 0)), tam)
     return me
 def _caixa_local(o):
     xs, ys, zs = zip(*[tuple(c) for c in o.bound_box]); return Vector((max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)))
@@ -2928,7 +2935,7 @@ def bandeira_enrolada(nome, x, y, ztop, L=1.35, nseg=16, nz=14):
     for pl in me.polygons: pl.use_smooth = True
     me.materials.append(_mat_img("bandeira_rj_enrolada", tex_bandeira_rj()))
     ob = bpy.data.objects.new(nome, me); C_SOLTO.objects.link(ob); return ob
-bandeira_enrolada("Mastro_Bandeira_RJ", -8.2, -12.5, FZ + 8.9 - .18)
+# bandeira_enrolada("Mastro_Bandeira_RJ", -8.2, -12.5, FZ + 8.9 - .18)      # retirada a pedido do autor (01/12): nao ficou boa
 
 # ---- detalhes de realismo (pedido do autor, 01/12) ----
 # 1) tomadas, interruptores amarelados e canaleta branca de fio aparente (salas, corredores, recepcao, direcao).
