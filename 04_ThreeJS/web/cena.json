@@ -1,5 +1,5 @@
 {
- "gerado_em": "2026-12-01 15:20",
+ "gerado_em": "2026-12-01 16:04",
  "qualidade": "alta",
  "lightmaps": {
   "01_Rua_Estatico": {
@@ -65,7 +65,7 @@
  },
  "lightmap_ganho": 3.14159,
  "exposicao": 1.0,
- "glb_bytes": 58291756,
+ "glb_bytes": 58337808,
  "env": "env/noite_1k.hdr",
  "env_intensidade": 0.35,
  "cameras": {
