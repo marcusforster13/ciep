@@ -2694,7 +2694,8 @@ trocar_peca("lapis_realista.glb", _cada(r"^Sala_\d+_Lapis(\.\d+)?$"))
 trocar_peca("caldeirao_sujo_realista.glb", _cada(r"^Cozinha_Caldeirao(\.\d+)?$"))
 trocar_peca("celular_realista.glb", [_obs(r"^I_Celular_Print_Corpo") + _obs(r"^I_Celular_Print_Tela")])
 trocar_peca("cardapio_refeitorio_realista.glb", [_obs(r"^Refeitorio_Cardapio")])
-trocar_peca("bandeja_pilha_sujo_realista.glb", [_obs(r"^Refeitorio_Bandeja")], dec=.3)
+for o in [o for o in bpy.data.objects if o.name.startswith("Refeitorio_Bandeja")]: bpy.data.objects.remove(o, do_unlink=True)   # pilha do chao saiu:
+                                                               # as mesmas 12 bandejas vao espalhadas nas mesas (pedido do autor, 01/12)
 trocar_peca("horta_canteiro_realista.glb", [_obs(r"^Horta_Canteiro_%d(\.\d+)?$" % k) + _obs(r"^Horta_Canteiro_%d_Terra" % k) for k in range(3)], sem_mat=M["muro"])
 trocar_peca("cartaz_corredor_realista.glb", _cada(r"^Corredor_Frente_Cartaz(\.\d+)?$")[:1], giro=PI)
 trocar_peca("cartaz_corredor_2_realista.glb", [[o] for o in _obs(r"^(Corredor_Frente|Pav1_Frente)_Cartaz(\.\d+)?$") if o.name != "Corredor_Frente_Cartaz"], giro=PI)      # os outros cartazes dos corredores
@@ -3001,7 +3002,7 @@ else:
     box("Direcao_Impressora_Tampa", (.28, .2, .02), (-1.52, 9.64, _zi + .16), M["impressora_esc"], C_SOLTO, bevel=.005)
     box("Direcao_Impressora_Bandeja", (.22, .1, .012), (-1.52, 9.40, _zi + .05), M["impressora_esc"], C_SOLTO)
     box("Direcao_Impressora_Papel", (.2, .09, .004), (-1.52, 9.40, _zi + .059), M["papel"], C_SOLTO)
-modelo_ph("Direcao_Vaso_Planta", "potted_plant_01", (-1.31, 9.6, _zi), 0, C_SOLTO, alt=.32, max_tris=3000)
+# (vaso de planta em cima do arquivo retirado a pedido do autor, 01/12)
 # (ventilador de teto: a direcao ja tinha um, Direcao_Ventilador)
 # 3) mochilas e casacos pendurados no encosto de algumas cadeiras (o encosto fica 0,69 m atras do centro da carteira, em +x)
 M.update({"casaco_%d" % i: mat("Casaco_%d" % i, c, .9) for i, c in enumerate(("#2c3440", "#8a8d91", "#9b2a2a", "#3d5a80", "#1f1f22"))})
@@ -3071,6 +3072,35 @@ M.update({"bandeja": mat("Bandeja_Plastico_Bege", "#d9c9a3", .45), "bandeja_l": 
           "termica": mat("Garrafa_Termica", "#7d2027", .45, .15), "termica_tampa": mat("Garrafa_Termica_Tampa", "#e8e6e1", .3),
           "bala": mat("Papel_Bala", "#e9b630", .4), "embalagem": mat("Embalagem_Salgadinho", "#c9372c", .35, .3)})
 _rr = random.Random(301)
+def _bandeja_unica():
+    """A bandeja do autor vem numa pilha de 12: fica so a de baixo (a parte solta mais baixa), centralizada."""
+    me = _malha_glb("bandeja_pilha_sujo_realista.glb")                         # sem simplificar a malha (pedido do autor)
+    if not me: return None
+    bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); vistos = set(); ilhas = []
+    for v in bm.verts:
+        if v.index in vistos: continue
+        pilha, ilha = [v], []
+        vistos.add(v.index)
+        while pilha:
+            a_ = pilha.pop(); ilha.append(a_)
+            for e in a_.link_edges:
+                o_ = e.other_vert(a_)
+                if o_.index not in vistos: vistos.add(o_.index); pilha.append(o_)
+        ilhas.append(ilha)
+    z0 = min(v.co.z for v in bm.verts)                                         # todos os pedacos que comecam no fundo da pilha = a bandeja de baixo
+    manter = set(v.index for il in ilhas if min(v.co.z for v in il) < z0 + .008 for v in il)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.index not in manter], context="VERTS")
+    c = sum((v.co for v in bm.verts), Vector()) / len(bm.verts); zmin = min(v.co.z for v in bm.verts)
+    bmesh.ops.translate(bm, verts=bm.verts[:], vec=(-c.x, -c.y, -zmin)); bm.to_mesh(me); bm.free(); return me
+_BANDEJA = _bandeja_unica()
+_n_band = [0]
+def bandeja_mesa(nome, x, y, z, rz, m):
+    """No maximo 12 bandejas (as da antiga pilha do chao): nao aumenta a contagem de poligonos. Devolve False se ja acabaram."""
+    if _n_band[0] >= 12: return False
+    _n_band[0] += 1
+    if _BANDEJA:
+        t_ = bpy.data.objects.new(nome, _BANDEJA); C_SOLTO.objects.link(t_); t_.location = (x, y, z); t_.rotation_euler = (0, 0, rz); return True
+    box(nome, (.45, .32, .02), (x, y, z + .01), m, C_SOLTO, rot=(0, 0, rz), bevel=.008); return True
 def copo(nome, x, y, z, caido=False):
     if caido: cyl(nome, .03, .036, .09, (x, y, z + .033), M["copo_pl"], C_SOLTO, rot=(PI / 2, 0, _rr.uniform(0, PI)), seg=10)
     else: cyl(nome, .03, .036, .09, (x, y, z + .045), M["copo_pl"], C_SOLTO, seg=10)
@@ -3080,7 +3110,7 @@ for x, y in _rr.sample(_mesas, 6):
     zt = FZ + .757
     for j in range(_rr.randint(1, 3)):
         bx, by = x + _rr.uniform(-1.2, 1.2), y + _rr.choice((-.18, .18))
-        box("Refeitorio_Bandeja", (.45, .32, .02), (bx, by, zt + .01), M[_rr.choice(("bandeja", "bandeja_l"))], C_SOLTO, rot=(0, 0, _rr.uniform(-.25, .25)), bevel=.008)
+        bandeja_mesa("Refeitorio_Bandeja_Mesa", bx, by, zt, _rr.uniform(-.25, .25), M[_rr.choice(("bandeja", "bandeja_l"))])
         if _rr.random() < .6: copo("Refeitorio_Copo", bx + _rr.uniform(-.12, .12), by + _rr.uniform(-.08, .08), zt + .02)
     if _rr.random() < .5: copo("Refeitorio_Copo", x + _rr.uniform(-1.3, 1.3), y + _rr.uniform(-.25, .25), zt, caido=True)
 # cozinha: pano de prato pendurado na frente da bancada e dois galoes de 20 L no canto
@@ -3104,8 +3134,8 @@ def tex_poca(S=128):
     return rgba
 M_POCA = _mat_img("poca_agua_alpha", tex_poca(), True); M_POCA.node_tree.nodes.get("Principled BSDF").inputs["Roughness"].default_value = .05
 for nome, x, y in (("Bebedouro", -2.5, BY0 - .35), ("Bebedouro_Patio", 15.0, -.75)):
-    copo(nome + "_Copo", x - .55, y + .17, FZ + .88); copo(nome + "_Copo", x + .4, y + .15, FZ + .88)
-    copo(nome + "_Copo_Chao", x + _rr.uniform(-.6, .6), y - .55, FZ, caido=True)
+    # (copinhos em cima do bebedouro retirados a pedido do autor, 01/12)
+    # (copo caido no chao retirado a pedido do autor, 01/12)
     adesivo_chao(nome + "_Poca", x + .1, y - .45, .7, .45, _rr.uniform(-.3, .3), M_POCA, FZ, folga=.003)
 # lixo miudo no patio: papel de bala e embalagem perto dos bancos e do caminho do portao (pouco e espalhado)
 _n_lixo = 0
@@ -3114,8 +3144,7 @@ for x, y in ((-14, -7), (-20, -7), (14, -7), (28, -7), (-12, -22), (14, -22), (2
         lx, ly = x + _rr.uniform(-1.2, 1.2), y + _rr.uniform(-1.0, 1.0)
         ok, loc, nor, ob = _raio_ate(Vector((lx, ly, FZ + .6)), Vector((0, 0, -1)), 1.2)
         if not ok or abs(loc.z - FZ) > .1: continue
-        if _rr.random() < .6: box("Patio_Papel_Bala", (.075, .045, .003), (lx, ly, loc.z + .002), M["bala"], C_SOLTO, rot=(0, 0, _rr.uniform(0, PI)))
-        else: box("Patio_Embalagem", (.17, .11, .014), (lx, ly, loc.z + .006), M["embalagem"], C_SOLTO, rot=(_rr.uniform(-.2, .2), 0, _rr.uniform(0, PI)), bevel=.004)
+        continue                                                         # (lixo no chao do patio retirado a pedido do autor, 01/12)
         _n_lixo += 1
 say("[DETALHE] refeitorio, cozinha, cafe, bebedouros e %d lixinhos no patio" % _n_lixo)
 # 6) cozinha com mais vida (pedido do autor, 01/12): mesa de preparo no centro, utensilios pendurados, mantimentos, limpeza
@@ -3176,8 +3205,8 @@ for x, y in _rf.sample(_mesas, 9):
     zt = FZ + .757
     for j in range(_rf.randint(2, 4)):
         bx, by = x + _rf.uniform(-1.25, 1.25), y + _rf.choice((-.2, .2))
-        box("Refeitorio_Bandeja", (.45, .32, .02), (bx, by, zt + .01), M[_rf.choice(("bandeja", "bandeja_l"))], C_SOLTO, rot=(0, 0, _rf.uniform(-.2, .2)), bevel=.008)
-        if _rf.random() < .75: prato_servido("Refeitorio_Servido", bx - .05, by, zt + .02); _n_pr += 1
+        tem = bandeja_mesa("Refeitorio_Bandeja_Mesa", bx, by, zt, _rf.uniform(-.2, .2), M[_rf.choice(("bandeja", "bandeja_l"))])
+        if _rf.random() < .75: prato_servido("Refeitorio_Servido", bx - .05, by, zt + (.02 if tem else 0)); _n_pr += 1
         if _rf.random() < .5: copo("Refeitorio_Copo", bx + .15, by + .07, zt + .02)
     if _rf.random() < .4:
         cyl("Refeitorio_Jarra_Suco", .06, .055, .2, (x + _rf.uniform(-.8, .8), y, zt + .1), M["suco"], C_SOLTO, seg=14)
