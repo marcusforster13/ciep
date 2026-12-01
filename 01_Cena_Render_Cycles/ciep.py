@@ -3043,6 +3043,7 @@ _FOLHA = _malha_glb("folha_colada_realista.glb")
 if _FOLHA:                                                          # modelo do autor (frente +y): centraliza em x/z e encosta o fundo em y = 0
     vs_ = [v.co for v in _FOLHA.vertices]; mn_ = Vector([min(v[i] for v in vs_) for i in range(3)]); mx_ = Vector([max(v[i] for v in vs_) for i in range(3)])
     _FOLHA.transform(Matrix.Translation((-(mn_.x + mx_.x) / 2, -mn_.y, -(mn_.z + mx_.z) / 2)))
+    _FOLHA.transform(Matrix.Scale(-1, 4, Vector((1, 0, 0)))); _FOLHA.flip_normals()          # texto aparecia espelhado (pedido do autor, 01/12)
 def folha_colada(nome, x, y_parede, vir, zc, m, w=.21, h=.297):
     global _n_cart
     if _FOLHA:
@@ -3067,7 +3068,7 @@ say("[DETALHE] folhas coladas com fita nos corredores: %d" % _n_cart)
 M.update({"bandeja": mat("Bandeja_Plastico_Bege", "#d9c9a3", .45), "bandeja_l": mat("Bandeja_Plastico_Laranja", "#d9792f", .45),
           "copo_pl": mat("Copo_Plastico", "#eef0f2", .3, alpha=.75), "galao": mat("Galao_Agua_Azul", "#2f6fb5", .15, alpha=.8),
           "galao_tampa": mat("Galao_Tampa", "#1d4f91", .4), "pano": mat("Pano_De_Prato", "#e9e4d8", .9), "pano_faixa": mat("Pano_Faixa", "#b23a33", .9),
-          "termica": mat("Garrafa_Termica", "#a3222a", .35, .2), "termica_tampa": mat("Garrafa_Termica_Tampa", "#e8e6e1", .3),
+          "termica": mat("Garrafa_Termica", "#7d2027", .45, .15), "termica_tampa": mat("Garrafa_Termica_Tampa", "#e8e6e1", .3),
           "bala": mat("Papel_Bala", "#e9b630", .4), "embalagem": mat("Embalagem_Salgadinho", "#c9372c", .35, .3)})
 _rr = random.Random(301)
 def copo(nome, x, y, z, caido=False):
@@ -3099,13 +3100,13 @@ copo("Recepcao_Copinho_Usado", -8.74, 7.5, _zb)
 def tex_poca(S=128):
     yy, xx = (np.mgrid[0:S, 0:S] - S / 2) / (S / 2); ang = np.arctan2(yy, xx)
     d = np.hypot(xx * 1.2, yy) * (1 + .15 * np.sin(ang * 3 + 1) + .1 * (_ruido(S, S, 10, 7) - .5))
-    rgba = np.zeros((S, S, 4)); rgba[..., 0], rgba[..., 1], rgba[..., 2] = .12, .13, .14; rgba[..., 3] = .45 * np.clip((.75 - d) / .12, 0, 1)
+    rgba = np.zeros((S, S, 4)); rgba[..., 0], rgba[..., 1], rgba[..., 2] = .12, .13, .14; rgba[..., 3] = .28 * np.clip((.75 - d) / .15, 0, 1)
     return rgba
 M_POCA = _mat_img("poca_agua_alpha", tex_poca(), True); M_POCA.node_tree.nodes.get("Principled BSDF").inputs["Roughness"].default_value = .05
 for nome, x, y in (("Bebedouro", -2.5, BY0 - .35), ("Bebedouro_Patio", 15.0, -.75)):
     copo(nome + "_Copo", x - .55, y + .17, FZ + .88); copo(nome + "_Copo", x + .4, y + .15, FZ + .88)
     copo(nome + "_Copo_Chao", x + _rr.uniform(-.6, .6), y - .55, FZ, caido=True)
-    adesivo_chao(nome + "_Poca", x + .1, y - .5, .9, .6, _rr.uniform(-.3, .3), M_POCA, FZ, folga=.003)
+    adesivo_chao(nome + "_Poca", x + .1, y - .45, .7, .45, _rr.uniform(-.3, .3), M_POCA, FZ, folga=.003)
 # lixo miudo no patio: papel de bala e embalagem perto dos bancos e do caminho do portao (pouco e espalhado)
 _n_lixo = 0
 for x, y in ((-14, -7), (-20, -7), (14, -7), (28, -7), (-12, -22), (14, -22), (2.5, -30), (2.5, -20), (4.0, -12)):
@@ -3113,10 +3114,77 @@ for x, y in ((-14, -7), (-20, -7), (14, -7), (28, -7), (-12, -22), (14, -22), (2
         lx, ly = x + _rr.uniform(-1.2, 1.2), y + _rr.uniform(-1.0, 1.0)
         ok, loc, nor, ob = _raio_ate(Vector((lx, ly, FZ + .6)), Vector((0, 0, -1)), 1.2)
         if not ok or abs(loc.z - FZ) > .1: continue
-        if _rr.random() < .6: box("Patio_Papel_Bala", (.05, .03, .003), (lx, ly, loc.z + .002), M["bala"], C_SOLTO, rot=(0, 0, _rr.uniform(0, PI)))
-        else: box("Patio_Embalagem", (.12, .08, .012), (lx, ly, loc.z + .006), M["embalagem"], C_SOLTO, rot=(_rr.uniform(-.2, .2), 0, _rr.uniform(0, PI)), bevel=.004)
+        if _rr.random() < .6: box("Patio_Papel_Bala", (.075, .045, .003), (lx, ly, loc.z + .002), M["bala"], C_SOLTO, rot=(0, 0, _rr.uniform(0, PI)))
+        else: box("Patio_Embalagem", (.17, .11, .014), (lx, ly, loc.z + .006), M["embalagem"], C_SOLTO, rot=(_rr.uniform(-.2, .2), 0, _rr.uniform(0, PI)), bevel=.004)
         _n_lixo += 1
 say("[DETALHE] refeitorio, cozinha, cafe, bebedouros e %d lixinhos no patio" % _n_lixo)
+# 6) cozinha com mais vida (pedido do autor, 01/12): mesa de preparo no centro, utensilios pendurados, mantimentos, limpeza
+M.update({"tabua": mat("Tabua_Corte", "#c9a36b", .7), "cebola": mat("Cebola", "#b4783f", .6), "saco_arroz": mat("Saco_Arroz", "#efeadb", .85),
+          "saco_feijao": mat("Saco_Feijao", "#d8c7a0", .85), "faixa_az": mat("Saco_Faixa_Azul", "#2a55a0", .6), "faixa_vm": mat("Saco_Faixa_Vermelha", "#b8322b", .6),
+          "oleo": mat("Garrafa_Oleo", "#e2b23a", .1, alpha=.85), "balde": mat("Balde_Azul", "#2f6db5", .5), "lixeira_inox": mat("Lixeira_Inox", "#a9adb1", .3, .7),
+          "prato_pl": mat("Prato_Plastico", "#e8e2d3", .4)})
+MX, MY, MZ = -42.5, 17.2, FZ + .9
+box("Cozinha_Mesa_Preparo", (2.0, .8, .04), (MX, MY, MZ - .02), M["inox"], C_MOV, bevel=.006)
+box("Cozinha_Mesa_Preparo_Prateleira", (1.9, .7, .02), (MX, MY, FZ + .2), M["inox"], C_MOV)
+for sx in (-1, 1):
+    for sy in (-1, 1): cyl("Cozinha_Mesa_Preparo_Pe", .02, .02, .88, (MX + sx * .95, MY + sy * .35, FZ + .44), M["inox"], C_MOV, seg=8)
+torno("Cozinha_Bacia", [(0, 0), (.14, 0), (.22, .11), (.235, .12), (.23, .125)], M["panela"], C_SOLTO, pos=(MX - .6, MY, MZ), seg=20)
+box("Cozinha_Tabua", (.45, .3, .025), (MX + .05, MY + .05, MZ + .013), M["tabua"], C_SOLTO, rot=(0, 0, .15), bevel=.006)
+for k in range(5): esfera("Cozinha_Cebola", .035, (MX + .25 + (k % 3) * .07, MY - .15 + (k // 3) * .07, MZ + .035), M["cebola"], C_SOLTO, sub=1)
+torno("Cozinha_Escorredor_Arroz", [(0, 0), (.1, 0), (.16, .1), (.17, .105)], M["metal"], C_SOLTO, pos=(MX + .65, MY + .1, MZ), seg=16)
+for k in range(8): cyl("Cozinha_Pratos", .11, .1, .012, (MX + .65, MY - .22, MZ + .006 + k * .013), M["prato_pl"], C_SOLTO, seg=20)
+for k in range(3): box("Cozinha_Saco_Arroz", (.42, .28, .13), (MX - .3 + k * .02, MY, FZ + .27 + k * .13), M[("saco_arroz", "saco_feijao")[k % 2]], C_SOLTO, rot=(0, 0, k * .08), bevel=.03)
+# utensilios pendurados na parede do fundo, a esquerda do fogao
+box("Cozinha_Barra_Utensilios", (.8, .02, .02), (-45.4, KY1 - .12, FZ + 1.7), M["metal_cromo"], C_SOLTO)
+for k in range(5):
+    x = -45.7 + k * .15; L = .32 + (k % 2) * .06
+    cyl("Cozinha_Concha_Cabo", .007, .007, L, (x, KY1 - .13, FZ + 1.7 - L / 2), M["metal"], C_SOLTO, seg=6)
+    torno("Cozinha_Concha", [(0, 0), (.045 if k % 2 else .06, .0), (.05 if k % 2 else .065, .03)], M["metal"], C_SOLTO, pos=(x, KY1 - .15, FZ + 1.7 - L - .03), seg=12)
+# mantimentos empilhados no chao junto da parede oeste (fardos de arroz e feijao)
+_rk = random.Random(77)
+for k in range(9):
+    col_, lin_ = k % 3, k // 3
+    box("Cozinha_Fardo", (.55, .38, .16), (-46.6, 19.3 + col_ * .42, FZ + .08 + lin_ * .16), M[("saco_arroz", "saco_feijao")[(k + lin_) % 2]], C_SOLTO, rot=(0, 0, PI / 2 + _rk.uniform(-.08, .08)), bevel=.035)
+    box("Cozinha_Fardo_Faixa", (.56, .385, .03), (-46.6, 19.3 + col_ * .42, FZ + .1 + lin_ * .16), M[("faixa_az", "faixa_vm")[(k + lin_) % 2]], C_SOLTO, rot=(0, 0, PI / 2 + _rk.uniform(-.05, .05)))
+# bancada: garrafas de oleo e escorredor de pratos ao lado da pia
+for k in range(3): cyl("Cozinha_Oleo", .035, .035, .24, (-40.9 + k * .09, KY1 - .22, FZ + .9 + .12), M["oleo"], C_SOLTO, seg=12)
+box("Cozinha_Escorredor_Pratos", (.45, .3, .03), (-37.95, KY1 - .5, FZ + .915), M["metal_cromo"], C_SOLTO)
+for k in range(7): cyl("Cozinha_Escorredor_Prato", .1, .1, .01, (-38.1 + k * .045, KY1 - .5, FZ + 1.02), M["prato_pl"], C_SOLTO, rot=(0, PI / 2 - .15, 0), seg=16)
+# limpeza: lixeira de pedal perto da bancada; balde e rodo no canto
+cyl("Cozinha_Lixeira_Pedal", .17, .15, .5, (-37.45, 19.9, FZ + .25), M["lixeira_inox"], C_SOLTO, seg=18)
+torno("Cozinha_Balde", [(0, 0), (.12, 0), (.15, .28), (.155, .28)], M["balde"], C_SOLTO, pos=(-37.35, 21.1, FZ), seg=16)
+barra("Cozinha_Rodo_Cabo", (-37.2, 21.3, FZ + .02), (-37.15, 21.38, FZ + 1.3), .012, M["madeira"] if "madeira" in M else M["metal"], C_SOLTO, seg=6)
+box("Cozinha_Rodo", (.4, .03, .06), (-37.2, 21.28, FZ + .04), M["preto"], C_SOLTO)
+say("[DETALHE] cozinha com mesa de preparo, utensilios, mantimentos e limpeza")
+# 7) refeitorio com mais vida (pedido do autor, 01/12): comida nas cubas do balcao termico, pratos servidos nas mesas,
+#    jarras de suco e mochilas largadas nos bancos
+M.update({"arroz": mat("Comida_Arroz", "#efe6cf", .7), "feijao": mat("Comida_Feijao", "#4a2c1d", .5), "macarrao": mat("Comida_Macarrao", "#e9c46a", .6),
+          "frango": mat("Comida_Frango", "#b8743a", .6), "salada": mat("Comida_Salada", "#5d9b3a", .7), "farofa": mat("Comida_Farofa", "#d3a861", .9),
+          "suco": mat("Jarra_Suco_Laranja", "#f08a24", .15, alpha=.85), "colher": mat("Talher_Inox", "#c4c7ca", .25, .8)})
+for k, cm in enumerate(("arroz", "feijao", "macarrao", "frango", "salada", "farofa")):
+    x = -44.9 + k * 1.15
+    box("Refeitorio_Comida", (.96, .46, .03), (x, KY0 - .45, FZ + .89), M[cm], C_SOLTO, bevel=.012)
+    barra("Refeitorio_Concha", (x + .3, KY0 - .5, FZ + .9), (x + .42, KY0 - .7, FZ + 1.02), .008, M["metal"], C_SOLTO, seg=6)
+_rf = random.Random(4242); _n_pr = 0
+def prato_servido(nome, x, y, z):
+    cyl(nome + "_Prato", .11, .1, .015, (x, y, z + .008), M["prato_pl"], C_SOLTO, seg=20)
+    cyl(nome + "_Arroz", .055, .06, .02, (x - .03, y + .02, z + .02), M["arroz"], C_SOLTO, seg=12)
+    cyl(nome + "_Feijao", .04, .045, .015, (x + .045, y + .01, z + .018), M["feijao"], C_SOLTO, seg=12)
+    if _rf.random() < .5: cyl(nome + "_Mistura", .03, .035, .02, (x, y - .05, z + .02), M[_rf.choice(("frango", "macarrao", "salada"))], C_SOLTO, seg=10)
+    box(nome + "_Colher", (.16, .015, .004), (x + .02, y - .085, z + .018), M["colher"], C_SOLTO, rot=(0, 0, _rf.uniform(-.3, .3)))
+for x, y in _rf.sample(_mesas, 9):
+    zt = FZ + .757
+    for j in range(_rf.randint(2, 4)):
+        bx, by = x + _rf.uniform(-1.25, 1.25), y + _rf.choice((-.2, .2))
+        box("Refeitorio_Bandeja", (.45, .32, .02), (bx, by, zt + .01), M[_rf.choice(("bandeja", "bandeja_l"))], C_SOLTO, rot=(0, 0, _rf.uniform(-.2, .2)), bevel=.008)
+        if _rf.random() < .75: prato_servido("Refeitorio_Servido", bx - .05, by, zt + .02); _n_pr += 1
+        if _rf.random() < .5: copo("Refeitorio_Copo", bx + .15, by + .07, zt + .02)
+    if _rf.random() < .4:
+        cyl("Refeitorio_Jarra_Suco", .06, .055, .2, (x + _rf.uniform(-.8, .8), y, zt + .1), M["suco"], C_SOLTO, seg=14)
+    if _rf.random() < .4:                                                               # mochila largada no banco
+        box("Refeitorio_Mochila_Banco", (.3, .2, .36), (x + _rf.uniform(-1.1, 1.1), y + _rf.choice((-.72, .72)), FZ + .47 + .18), M["moc_%d" % _rf.randrange(6)], C_SOLTO,
+            rot=(_rf.uniform(-.15, .15), 0, _rf.uniform(-.5, .5)), bevel=.05)
+say("[DETALHE] refeitorio: comida no balcao e %d pratos servidos" % _n_pr)
 trocar_peca("quadro_avisos_direcao_realista.glb", [_obs(r"^Direcao_Quadro_(Avisos|Papel)")])
 trocar_peca("placa_escola_realista.glb", [sorted([c for c in bpy.data.objects["Placa_Escola"].children if c.type == "MESH"], key=lambda c: not c.name.startswith("Placa_Escola_Chapa"))]
             if "Placa_Escola" in bpy.data.objects else [])
