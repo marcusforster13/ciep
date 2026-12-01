@@ -2796,7 +2796,9 @@ if _mac:                                              # centro do espelho em x=0
     for x, y, s_ in ((-14.95, YC0, 1), (12.95, YC0, 1), (-9.05, YC1, -1), (-2.05, YC1, -1), (16.45, YC1, -1)):
         _t = bpy.data.objects.new("Porta_Fechada_Macaneta_Autor", _mac if s_ == 1 else _mac_esp); C_SOLTO.objects.link(_t)
         _t.location = (x + .34, y + s_ * .027, 0)
-    say("[AUTOR] macaneta nas 5 portas do corredor")
+        _t = bpy.data.objects.new("Porta_Fechada_Macaneta_Autor_Dentro", _mac_esp if s_ == 1 else _mac); C_SOLTO.objects.link(_t)   # lado de dentro da sala
+        _t.location = (x + .34, y - s_ * .027, 0)
+    say("[AUTOR] macaneta nas 5 portas do corredor (dos dois lados)")
     # portas amarelas das salas de cima: folha aberta encostada na parede (plano YZ), macaneta dos dois lados (sx);
     # modelo: sai para +y, alavanca para -x -> aqui sai para sx em x e a alavanca aponta para o meio da folha (-s_ em y)
     for o in [o for o in bpy.data.objects if _re.match(r"^Pav1_Porta_(Macaneta|Roseta)", o.name)]: bpy.data.objects.remove(o, do_unlink=True)

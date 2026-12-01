@@ -286,14 +286,20 @@ def para_jpg(img, dados, tam=None):
     if tam and lim == 1024:                       # peca pequena nao precisa de 1024 px (tomada, folha A4, vaso...): pesa menos no Quest
         lim = 256 if tam < .35 else 512 if tam < 1.0 else 1024
     if dados and lim < 2048: lim = max(256, lim // 2)          # relevo/rugosidade: metade da cor
-    out = os.path.join(CACHE, base + "_" + dig + "_%d" % lim + (".png" if alfa else ".jpg"))
+    out = os.path.join(CACHE, base + "_" + dig + "_%d" % lim + ("a.png" if alfa else ".jpg"))
     if not os.path.exists(out):
         for velho in os.listdir(CACHE):          # descarta as versoes anteriores da mesma textura
-            if re.fullmatch(re.escape(base) + r"(_[0-9a-f]{8}(_\d+)?|_\d+x\d+)?\.(jpg|png)", velho): os.remove(os.path.join(CACHE, velho))
+            if re.fullmatch(re.escape(base) + r"(_[0-9a-f]{8}(_\d+a?)?|_\d+x\d+)?\.(jpg|png)", velho): os.remove(os.path.join(CACHE, velho))
         w, h = img.size
         copia = img.copy()
         if max(w, h) > lim:
             k = lim / max(w, h); copia.scale(max(1, int(w * k)), max(1, int(h * k)))
+        if alfa and not dados:                    # folha sem transparencia (fundo preto, ex.: jacaranda): tira a transparencia do fundo
+            cw, ch = copia.size; px = np.empty(cw * ch * 4, np.float32); copia.pixels.foreach_get(px); px = px.reshape(-1, 4)
+            if px[:, 3].min() > .99:
+                lum = px[:, :3].max(1); px[:, 3] = np.clip((lum - .025) / .05, 0, 1)
+            rgba = bpy.data.images.new(copia.name + "_a", cw, ch, alpha=True); rgba.pixels.foreach_set(px.ravel())
+            bpy.data.images.remove(copia); copia = rgba
         copia.filepath_raw = out; copia.file_format = "PNG" if alfa else "JPEG"; copia.save(); bpy.data.images.remove(copia)
     novo = bpy.data.images.load(out, check_existing=True)
     if dados: novo.colorspace_settings.name = "Non-Color"
