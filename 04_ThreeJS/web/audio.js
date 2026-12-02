@@ -14,7 +14,7 @@ const DEF = {
   amb_patio_escola:    { tipo: 'ambiente', fora: .34, dentro: .1, fases: ['normal'] },
   amb_tensao_crise:    { tipo: 'ambiente', fora: .22, dentro: .3, fases: ['ameaca', 'crise'] },
   // ventiladores das salas (um som por sala, no meio dos dois ventiladores)
-  ventilador_parede:   { tipo: 'posicional', posicoes: [[19.6, 6.05, -5], [29.6, 6.05, -5], [39.6, 6.05, -5], [19.6, 6.05, -17], [11.6, 2.7, -16]], vol: .22, ref: 1.4, rolloff: 2.2 },
+  ventilador_parede:   { tipo: 'posicional', posicoes: [[19.6, 6.05, -5], [29.6, 6.05, -5], [19.6, 6.05, -17], [11.6, 2.7, -16]]   /* sala 203 trancada: sem ventilador */, vol: .22, ref: 1.4, rolloff: 2.2 },
   // turma da sala 201 chorando baixo atras da porta (so na missao)
   choro_crianca_baixo: { tipo: 'posicional', pos: [11.3, 4.4, -2.6], vol: .32, ref: 1.6, rolloff: 1.6, fases: ['crise'] },
   sinal_escola:        { tipo: 'periodico', vol: .45, intervalo: [140, 260], fases: ['normal'] },

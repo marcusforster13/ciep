@@ -3072,6 +3072,7 @@ M.update({"bandeja": mat("Bandeja_Plastico_Bege", "#d9c9a3", .45), "bandeja_l": 
           "termica": mat("Garrafa_Termica", "#7d2027", .45, .15), "termica_tampa": mat("Garrafa_Termica_Tampa", "#e8e6e1", .3),
           "bala": mat("Papel_Bala", "#e9b630", .4), "embalagem": mat("Embalagem_Salgadinho", "#c9372c", .35, .3)})
 _rr = random.Random(301)
+_BAND_C = Vector()
 def _bandeja_unica():
     """A bandeja do autor vem numa pilha de 12: fica so a de baixo (a parte solta mais baixa), centralizada."""
     me = _malha_glb("bandeja_pilha_sujo_realista.glb")                         # sem simplificar a malha (pedido do autor)
@@ -3091,7 +3092,10 @@ def _bandeja_unica():
     manter = set(v.index for il in ilhas if min(v.co.z for v in il) < z0 + .008 for v in il)
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.index not in manter], context="VERTS")
     c = sum((v.co for v in bm.verts), Vector()) / len(bm.verts); zmin = min(v.co.z for v in bm.verts)
-    bmesh.ops.translate(bm, verts=bm.verts[:], vec=(-c.x, -c.y, -zmin)); bm.to_mesh(me); bm.free(); return me
+    global _BAND_C
+    _BAND_C = Vector(((min(v.co.x for v in bm.verts) + max(v.co.x for v in bm.verts)) / 2 - c.x, (min(v.co.y for v in bm.verts) + max(v.co.y for v in bm.verts)) / 2 - c.y, 0))
+    bmesh.ops.translate(bm, verts=bm.verts[:], vec=(-c.x, -c.y, -zmin))
+    bm.to_mesh(me); bm.free(); return me
 _BANDEJA = _bandeja_unica()
 _n_band = [0]
 def bandeja_mesa(nome, x, y, z, rz, m):
@@ -3110,8 +3114,7 @@ for x, y in _rr.sample(_mesas, 6):
     zt = FZ + .757
     for j in range(_rr.randint(1, 3)):
         bx, by = x + _rr.uniform(-1.2, 1.2), y + _rr.choice((-.18, .18))
-        bandeja_mesa("Refeitorio_Bandeja_Mesa", bx, by, zt, _rr.uniform(-.25, .25), M[_rr.choice(("bandeja", "bandeja_l"))])
-        if _rr.random() < .6: copo("Refeitorio_Copo", bx + _rr.uniform(-.12, .12), by + _rr.uniform(-.08, .08), zt + .02)
+        if _rr.random() < .6: copo("Refeitorio_Copo", bx + _rr.uniform(-.12, .12), by + _rr.uniform(-.08, .08), zt)    # (as bandejas vao para as mesas com prato)
     if _rr.random() < .5: copo("Refeitorio_Copo", x + _rr.uniform(-1.3, 1.3), y + _rr.uniform(-.25, .25), zt, caido=True)
 # cozinha: pano de prato pendurado na frente da bancada e dois galoes de 20 L no canto
 box("Cozinha_Pano_Prato", (.3, .012, .42), (-40.6, KY1 - .87, FZ + .72), M["pano"], C_SOLTO, bevel=.004)
@@ -3189,13 +3192,34 @@ say("[DETALHE] cozinha com mesa de preparo, utensilios, mantimentos e limpeza")
 #    jarras de suco e mochilas largadas nos bancos
 M.update({"arroz": mat("Comida_Arroz", "#efe6cf", .7), "feijao": mat("Comida_Feijao", "#4a2c1d", .5), "macarrao": mat("Comida_Macarrao", "#e9c46a", .6),
           "frango": mat("Comida_Frango", "#b8743a", .6), "salada": mat("Comida_Salada", "#5d9b3a", .7), "farofa": mat("Comida_Farofa", "#d3a861", .9),
-          "suco": mat("Jarra_Suco_Laranja", "#f08a24", .15, alpha=.85), "colher": mat("Talher_Inox", "#c4c7ca", .25, .8)})
+          "suco": mat("Jarra_Suco_Laranja", "#f08a24", .15, alpha=.85), "tomate": mat("Comida_Tomate", "#c8312a", .4), "colher": mat("Talher_Inox", "#c4c7ca", .25, .8)})
 for k, cm in enumerate(("arroz", "feijao", "macarrao", "frango", "salada", "farofa")):
     x = -44.9 + k * 1.15
     box("Refeitorio_Comida", (.96, .46, .03), (x, KY0 - .45, FZ + .89), M[cm], C_SOLTO, bevel=.012)
     barra("Refeitorio_Concha", (x + .3, KY0 - .5, FZ + .9), (x + .42, KY0 - .7, FZ + 1.02), .008, M["metal"], C_SOLTO, seg=6)
 _rf = random.Random(4242); _n_pr = 0
+_PRATO_DV = None                                                    # (prato retirado: a comida vai direto nas divisoes da bandeja)
+_COMIDA = {k: _malha_glb("comida_%s_realista.glb" % k) for k in ("arroz", "feijao", "bife", "batatas")}   # comida da Violencia Domestica
+# divisoes da bandeja do autor (centro da caixa da bandeja; fundo a 4 mm): (peca, dx, dy, escala x, escala y, giro)
+_DIVISOES = (("arroz", -.055, .079, 1.75, 1.1, 0), ("feijao", .121, .079, 1.4, 1.4, 0), ("bife", -.104, -.074, .85, .85, PI / 2),
+             ("batatas", .014, -.074, .95, .95, 0))
+def comida_na_bandeja(nome, x, y, z, rz):
+    ca, sa = math.cos(rz), math.sin(rz)
+    def pos(dx, dy):
+        lx, ly = _BAND_C.x + dx, _BAND_C.y + dy; return (x + ca * lx - sa * ly, y + sa * lx + ca * ly, z + .004)
+    for k, dx, dy, ex, ey, g in _DIVISOES:
+        if not _COMIDA.get(k): continue
+        t_ = bpy.data.objects.new(nome + "_" + k, _COMIDA[k]); C_SOLTO.objects.link(t_); t_.location = pos(dx, dy); t_.rotation_euler = (0, 0, rz + g); t_.scale = (ex, ey, 1)
+    for j, (sx_, sy_, cor_) in enumerate(((-.02, -.03, "salada"), (.018, -.028, "salada"), (-.016, .005, "salada"), (.02, .008, "salada"),
+                                           (0, .035, "salada"), (-.004, -.008, "salada"), (.015, .036, "tomate"), (-.02, .036, "tomate"))):
+        px, py, pz = pos(.132 + sx_, -.074 + sy_)                                 # alface amontoada e rodelas de tomate
+        esfera(nome + "_Salada", .024 if cor_ == "salada" else .016, (px, py, pz + .008 + (j % 3) * .003), M[cor_], C_SOLTO, sub=1, esc=(1, 1.2, .35))
+    px, py, pz = pos(-.188, 0); box(nome + "_Colher", (.016, .17, .004), (px, py, pz + .003), M["colher"], C_SOLTO, rot=(0, 0, rz))
+_n_dv = [0]
 def prato_servido(nome, x, y, z):
+    if _PRATO_DV:                                                         # 8 pratos no maximo (~4,7 mil triangulos cada)
+        if _n_dv[0] >= 8: return
+        _n_dv[0] += 1; t_ = bpy.data.objects.new(nome, _PRATO_DV); C_SOLTO.objects.link(t_); t_.location = (x, y, z); t_.rotation_euler = (0, 0, _rf.uniform(0, 2 * PI)); return
     cyl(nome + "_Prato", .11, .1, .015, (x, y, z + .008), M["prato_pl"], C_SOLTO, seg=20)
     cyl(nome + "_Arroz", .055, .06, .02, (x - .03, y + .02, z + .02), M["arroz"], C_SOLTO, seg=12)
     cyl(nome + "_Feijao", .04, .045, .015, (x + .045, y + .01, z + .018), M["feijao"], C_SOLTO, seg=12)
@@ -3205,8 +3229,9 @@ for x, y in _rf.sample(_mesas, 9):
     zt = FZ + .757
     for j in range(_rf.randint(2, 4)):
         bx, by = x + _rf.uniform(-1.25, 1.25), y + _rf.choice((-.2, .2))
-        tem = bandeja_mesa("Refeitorio_Bandeja_Mesa", bx, by, zt, _rf.uniform(-.2, .2), M[_rf.choice(("bandeja", "bandeja_l"))])
-        if _rf.random() < .75: prato_servido("Refeitorio_Servido", bx - .05, by, zt + (.02 if tem else 0)); _n_pr += 1
+        rz_ = _rf.uniform(-.2, .2)
+        tem = bandeja_mesa("Refeitorio_Bandeja_Mesa", bx, by, zt, rz_, M[_rf.choice(("bandeja", "bandeja_l"))])
+        if tem and _rf.random() < .8: comida_na_bandeja("Refeitorio_Comida", bx, by, zt, rz_); _n_pr += 1
         if _rf.random() < .5: copo("Refeitorio_Copo", bx + .15, by + .07, zt + .02)
     if _rf.random() < .4:
         cyl("Refeitorio_Jarra_Suco", .06, .055, .2, (x + _rf.uniform(-.8, .8), y, zt + .1), M["suco"], C_SOLTO, seg=14)
@@ -3214,6 +3239,25 @@ for x, y in _rf.sample(_mesas, 9):
         box("Refeitorio_Mochila_Banco", (.3, .2, .36), (x + _rf.uniform(-1.1, 1.1), y + _rf.choice((-.72, .72)), FZ + .47 + .18), M["moc_%d" % _rf.randrange(6)], C_SOLTO,
             rot=(_rf.uniform(-.15, .15), 0, _rf.uniform(-.5, .5)), bevel=.05)
 say("[DETALHE] refeitorio: comida no balcao e %d pratos servidos" % _n_pr)
+# 8) mesa do professor com material (pedido do autor, 02/12): diario de classe, pilha de cadernos corrigidos, estojo e apagador
+M.update({"diario": mat("Diario_Classe", "#1f3d66", .6), "estojo": mat("Estojo_Tecido", "#5b2a6e", .8), "apagador_mad": mat("Apagador_Madeira", "#b8875a", .6),
+          "feltro": mat("Apagador_Feltro", "#3b3b3e", .95)})
+_rp = random.Random(55); _n_mesa = 0
+for nome, x0 in (("Sala_201", 10.0), ("Sala_202", 20.0), ("Sala_203", 30.0), ("Sala_204", 10.0)):
+    yc = QUADRO_Y.get(nome); mx_, my_ = x0 + 1.4, yc + 2.2
+    ok, loc, nor, ob = _raio_ate(Vector((mx_, my_, P1Z + 1.6)), Vector((0, 0, -1)), 1.4)
+    if not ok or not (P1Z + .6 < loc.z < P1Z + .9): say("[DETALHE] %s: tampo da mesa nao achado" % nome); continue
+    zt = loc.z
+    box(nome + "_Diario_Classe", (.24, .32, .022), (mx_ - .05, my_ - .32, zt + .011), M["diario"], C_SOLTO, rot=(0, 0, _rp.uniform(-.15, .15)), bevel=.004)
+    for k in range(_rp.randint(5, 8)):                                            # cadernos dos alunos empilhados, meio tortos
+        box(nome + "_Cadernos_Pilha", (.2, .28, .012), (mx_ + .02 + _rp.uniform(-.01, .01), my_ + .3 + _rp.uniform(-.01, .01), zt + .006 + k * .0125),
+            M["cad_%d" % _rp.randrange(6)], C_SOLTO, rot=(0, 0, _rp.uniform(-.12, .12)))
+    box(nome + "_Estojo", (.2, .07, .05), (mx_ + .12, my_ - .02, zt + .025), M["estojo"], C_SOLTO, rot=(0, 0, PI / 2 + _rp.uniform(-.3, .3)), bevel=.02)
+    ga = _rp.uniform(0, PI)
+    box(nome + "_Apagador", (.14, .05, .025), (mx_ - .13, my_ + .05, zt + .0225), M["apagador_mad"], C_SOLTO, rot=(0, 0, ga), bevel=.004)
+    box(nome + "_Apagador_Feltro", (.14, .05, .01), (mx_ - .13, my_ + .05, zt + .005), M["feltro"], C_SOLTO, rot=(0, 0, ga))
+    _n_mesa += 1
+say("[DETALHE] material na mesa do professor em %d salas" % _n_mesa)
 trocar_peca("quadro_avisos_direcao_realista.glb", [_obs(r"^Direcao_Quadro_(Avisos|Papel)")])
 trocar_peca("placa_escola_realista.glb", [sorted([c for c in bpy.data.objects["Placa_Escola"].children if c.type == "MESH"], key=lambda c: not c.name.startswith("Placa_Escola_Chapa"))]
             if "Placa_Escola" in bpy.data.objects else [])
@@ -3237,6 +3281,27 @@ if _cuba and _banc:
     _nm = bpy.data.meshes.new_from_object(_banc.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     _banc.modifiers.clear(); _banc.data = _nm; bpy.data.objects.remove(_fu, do_unlink=True)
 
+# ---- SALA 203 TRANCADA (pedido do autor, 02/12): nenhuma parte da historia acontece nela. Sai tudo o que fica dentro
+#      (carteiras, estante, quadros, mochilas, luzes, adesivos...) para economizar poligonos; ficam paredes, piso, forro e
+#      janelas (de fora continua parecendo uma sala). A porta fica fechada, com a macaneta do autor dos dois lados.
+_x0, _x1, _y0, _y1 = 30.0, 40.0, .5, PC0
+def _dentro_203(o):
+    if "Sala_203" in o.name: return True
+    if not any(c in (C_SOLTO, C_MOV, C_LUZ, C_INT) for c in o.users_collection): return False
+    if o.type == "LIGHT": c_ = o.matrix_world.translation
+    elif o.type == "MESH": c_ = sum((o.matrix_world @ Vector(b_) for b_ in o.bound_box), Vector()) / 8
+    else: return False
+    return _x0 + .05 < c_.x < _x1 - .05 and _y0 + .05 < c_.y < _y1 - .05 and P1Z - .2 < c_.z < P1Z + PD1 + .3
+_fora = [o for o in bpy.data.objects if _dentro_203(o)]
+_tri203 = sum(sum(len(pl.vertices) - 2 for pl in o.data.polygons) for o in _fora if o.type == "MESH")
+for o in _fora: bpy.data.objects.remove(o, do_unlink=True)
+box("Sala_203_Porta_Trancada", (.9, .04, 2.08), (34.95, PC0, P1Z + 1.04), M["porta_amarela"], C_PAV)
+if _mac:
+    _dz = P1Z - FZ
+    for me_, sy in ((_mac, 1), (_mac_esp, -1)):                                   # corredor (+y) e dentro da sala (-y)
+        _t = bpy.data.objects.new("Sala_203_Porta_Macaneta", me_); C_SOLTO.objects.link(_t); _t.location = (34.95 + .34, PC0 + sy * .02, _dz)
+bloqueio("Bloqueio_Porta_203", (1.0, .2, 2.2), (34.95, PC0, P1Z + 1.1))
+say("[SALA 203] trancada: %d objetos retirados (~%d triangulos)" % (len(_fora), _tri203))
 bpy.data.collections.remove(C_TMP)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(AQUI, "ciep.blend"))
 tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in scene.objects if o.type == "MESH")
