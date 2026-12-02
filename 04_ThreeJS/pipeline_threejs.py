@@ -283,9 +283,11 @@ def para_jpg(img, dados, tam=None):
         px = np.empty(len(img.pixels), np.float32); img.pixels.foreach_get(px); dig = hashlib.md5(px.tobytes()).hexdigest()[:8]
     base = "modelo_" + bpy.path.clean_name(img.name)
     lim = 2048 if img.name.startswith(("rebake_", "autor_placa_")) else 1024      # desenhos refeitos e texto das placas: 2048
-    if tam and lim == 1024:                       # peca pequena nao precisa de 1024 px (tomada, folha A4, vaso...): pesa menos no Quest
-        lim = 256 if tam < .35 else 512 if tam < 1.0 else 1024
-    if dados and lim < 2048: lim = max(256, lim // 2)          # relevo/rugosidade: metade da cor
+    if not dados and any(k in nm_ for k in ("mural", "quadro", "cardapio", "placa", "aviso", "comunicado", "folha_colada", "calendario")):
+        lim = 2048                                # tudo que tem texto escrito: resolucao cheia do original (pedido do autor, 02/12)
+    if tam and lim == 1024 and tam < .35 and "folha_colada" not in nm_:         # so as pecas bem pequenas (tomada, interruptor, copo...) ficam menores; o resto volta a 1024
+        lim = 512                                 # (o autor notou a sujeira borrada no mictorio com 512/256 px - 02/12)
+        if dados: lim = 256
     out = os.path.join(CACHE, base + "_" + dig + "_%d" % lim + ("a.png" if alfa else ".jpg"))
     if not os.path.exists(out):
         for velho in os.listdir(CACHE):          # descarta as versoes anteriores da mesma textura

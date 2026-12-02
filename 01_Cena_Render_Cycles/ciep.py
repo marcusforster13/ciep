@@ -3227,12 +3227,13 @@ def prato_servido(nome, x, y, z):
     box(nome + "_Colher", (.16, .015, .004), (x + .02, y - .085, z + .018), M["colher"], C_SOLTO, rot=(0, 0, _rf.uniform(-.3, .3)))
 for x, y in _rf.sample(_mesas, 9):
     zt = FZ + .757
-    for j in range(_rf.randint(2, 4)):
-        bx, by = x + _rf.uniform(-1.25, 1.25), y + _rf.choice((-.2, .2))
+    vagas = _rf.sample([(dx, dy) for dx in (-1.1, -.55, 0, .55, 1.1) for dy in (-.2, .2)], _rf.randint(2, 4))   # lugares sem sobrepor
+    for dx, dy in vagas:
+        bx, by = x + dx + _rf.uniform(-.04, .04), y + dy
         rz_ = _rf.uniform(-.2, .2)
         tem = bandeja_mesa("Refeitorio_Bandeja_Mesa", bx, by, zt, rz_, M[_rf.choice(("bandeja", "bandeja_l"))])
         if tem and _rf.random() < .8: comida_na_bandeja("Refeitorio_Comida", bx, by, zt, rz_); _n_pr += 1
-        if _rf.random() < .5: copo("Refeitorio_Copo", bx + .15, by + .07, zt + .02)
+        if _rf.random() < .5: copo("Refeitorio_Copo", bx + .27, by + _rf.uniform(-.05, .05), zt)        # ao lado da bandeja, na mesa
     if _rf.random() < .4:
         cyl("Refeitorio_Jarra_Suco", .06, .055, .2, (x + _rf.uniform(-.8, .8), y, zt + .1), M["suco"], C_SOLTO, seg=14)
     if _rf.random() < .4:                                                               # mochila largada no banco
