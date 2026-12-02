@@ -91,12 +91,13 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
 import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import { computeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
 const $ = id => document.getElementById(id);
-const VERSAO = '1202-1211';      // carimbada por carimbar_versao.py a cada envio; entra no endereco dos arquivos para o navegador nao usar copia antiga
+const VERSAO = '1202-1354';      // carimbada por carimbar_versao.py a cada envio; entra no endereco dos arquivos para o navegador nao usar copia antiga
 window.__versao = VERSAO; window.__arq = {};
 // endereco de um arquivo com a marca do conteudo dele: muda so quando o arquivo muda (o resto fica guardado no navegador)
 const H = window.__h = p => p + '?h=' + (window.__arq[p] || VERSAO);
@@ -282,6 +283,12 @@ gltf.scene.traverse(o => {
   if (estatico) { o.geometry.computeBoundsTree(); colisores.push(o); }
 });
 scene.add(gltf.scene);
+
+/* ---------- espelho de verdade no banheiro (sobre o vidro antigo, que continua la para quando estiver longe) ----------
+   Reflector redesenha a cena vista do espelho: so liga quando a pessoa esta no banheiro, na frente dele. */
+const espelho = new Reflector(new THREE.PlaneGeometry(2.6, .8), { textureWidth: 1024, textureHeight: 320, color: 0xb8bcbc, clipBias: .003 });
+espelho.position.set(-19.815, .15 + 1.55, -15.0); espelho.rotation.y = Math.PI / 2; espelho.visible = false;
+espelho.name = 'Espelho_Reflexo'; scene.add(espelho);
 
 /* ---------- piso encerado: reflexo leve das janelas e lampadas no granilite e no piso dos corredores ----------
    Um "retrato" do ambiente e tirado uma vez (cubo de 128 px) no corredor do terreo e no do 1o andar, logo depois de
@@ -608,6 +615,7 @@ renderer.setAnimationLoop(() => {
   window.__trein?.quadro();
   window.__som?.quadro(dt);
   window.__bandeira?.(t);
+  { const dx = V1.x + 19.815, dz = V1.z + 15.0; espelho.visible = dx > .05 && dx < 6 && Math.abs(dz) < 5 && Math.abs(V1.y - 1.7) < 2.5; }
   renderer.render(scene, camera);
 });
 
