@@ -97,7 +97,7 @@ THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
 const $ = id => document.getElementById(id);
-const VERSAO = '1202-1354';      // carimbada por carimbar_versao.py a cada envio; entra no endereco dos arquivos para o navegador nao usar copia antiga
+const VERSAO = '1202-1444';      // carimbada por carimbar_versao.py a cada envio; entra no endereco dos arquivos para o navegador nao usar copia antiga
 window.__versao = VERSAO; window.__arq = {};
 // endereco de um arquivo com a marca do conteudo dele: muda so quando o arquivo muda (o resto fica guardado no navegador)
 const H = window.__h = p => p + '?h=' + (window.__arq[p] || VERSAO);
@@ -289,6 +289,28 @@ scene.add(gltf.scene);
 const espelho = new Reflector(new THREE.PlaneGeometry(2.6, .8), { textureWidth: 1024, textureHeight: 320, color: 0xb8bcbc, clipBias: .003 });
 espelho.position.set(-19.815, .15 + 1.55, -15.0); espelho.rotation.y = Math.PI / 2; espelho.visible = false;
 espelho.name = 'Espelho_Reflexo'; scene.add(espelho);
+// corpo do jogador (o PM de apoio): so aparece no instante em que o espelho desenha o reflexo, nunca na visao normal
+const corpo = { m: null, mixer: null, acs: {}, atual: null, ant: new THREE.Vector3(), dir: new THREE.Vector3(), vel: 0 };
+new GLTFLoader().loadAsync(H('personagens/pm_apoio.glb')).then(g => {
+  corpo.m = g.scene; corpo.m.visible = false; corpo.m.name = 'Corpo_Jogador';
+  corpo.m.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+  corpo.mixer = new THREE.AnimationMixer(corpo.m);
+  for (const c of g.animations) corpo.acs[c.name.replace(/\.\d+$/, '')] = corpo.mixer.clipAction(c);
+  corpo.atual = corpo.acs.parada || null; corpo.atual?.play(); scene.add(corpo.m);
+}).catch(e => console.warn('Corpo do espelho nao carregou:', e));
+{ const orb = espelho.onBeforeRender;
+  espelho.onBeforeRender = function (...a) { if (corpo.m) corpo.m.visible = true; orb.apply(this, a); if (corpo.m) corpo.m.visible = false; }; }
+function corpoQuadro(dt) {
+  if (!corpo.m || !espelho.visible) return;
+  camera.getWorldDirection(corpo.dir); const ang = Math.atan2(corpo.dir.x, corpo.dir.z);
+  // um pouco atras dos olhos, no chao do terreo
+  corpo.m.position.set(V1.x - Math.sin(ang) * .12, .15, V1.z - Math.cos(ang) * .12); corpo.m.rotation.y = ang;
+  const v = Math.hypot(V1.x - corpo.ant.x, V1.z - corpo.ant.z) / Math.max(dt, 1e-3); corpo.ant.copy(V1);
+  corpo.vel += (v - corpo.vel) * Math.min(1, dt * 6);
+  const quer = corpo.acs[corpo.vel > 2.6 ? 'correndo' : corpo.vel > .35 ? 'andando' : 'parada'] || corpo.atual;
+  if (quer && quer !== corpo.atual) { quer.reset().play(); corpo.atual?.crossFadeTo(quer, .25, false); corpo.atual = quer; }
+  corpo.mixer.update(dt);
+}
 
 /* ---------- piso encerado: reflexo leve das janelas e lampadas no granilite e no piso dos corredores ----------
    Um "retrato" do ambiente e tirado uma vez (cubo de 128 px) no corredor do terreo e no do 1o andar, logo depois de
@@ -616,6 +638,7 @@ renderer.setAnimationLoop(() => {
   window.__som?.quadro(dt);
   window.__bandeira?.(t);
   { const dx = V1.x + 19.815, dz = V1.z + 15.0; espelho.visible = dx > .05 && dx < 6 && Math.abs(dz) < 5 && Math.abs(V1.y - 1.7) < 2.5; }
+  corpoQuadro(dt);
   renderer.render(scene, camera);
 });
 
