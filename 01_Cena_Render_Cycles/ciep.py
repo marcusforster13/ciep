@@ -3308,8 +3308,8 @@ trocar_peca("garrafa_termica_realista.glb", [_obs(r"^Recepcao_Garrafa_Termica")]
 trocar_peca("copinhos_cafe_realista.glb", [_obs(r"^Recepcao_Copinho_Cafe")])
 trocar_peca("copo_plastico_realista.glb", _cada(r"^Recepcao_Copinho_Usado(\.\d+)?$") + _cada(r"^Refeitorio_Copo(\.\d+)?$"))
 trocar_peca("jarra_suco_realista.glb", _cada(r"^Refeitorio_Jarra_Suco(\.\d+)?$"), girar_acaso=True)
-# talher das bandejas: o garfo do autor da Violencia Domestica (modelo com 3,19 de comprimento -> 17 cm; 9,8 mil tri -> ~1 mil)
-trocar_peca("talher_garfo.glb", _cada(r"^Refeitorio_Comida_Colher(\.\d+)?$"), sem_mat=bpy.data.materials.get("Talher_Inox"), dec=.1, escala=.17 / 3.194)
+# talher das bandejas: o garfo do autor da Violencia Domestica, deitado (talher_garfo.glb vem em pe; modelo com 3,19 de comprimento -> 17 cm; 9,8 mil tri -> ~1 mil)
+trocar_peca("talher_garfo_deitado.glb", _cada(r"^Refeitorio_Comida_Colher(\.\d+)?$"), sem_mat=bpy.data.materials.get("Talher_Inox"), dec=.1, escala=.17 / 3.194)
 # ------------------------------------------------------------------ rodape de granilite (pedido do autor, 03/12)
 # Faixa de 10 cm da mesma pedra do piso, saltando 1,5 cm da parede, em toda parede interna de reboco que encosta num piso
 # de granilite (corredores, salas, recepcao, direcao, refeitorio). Banheiro e cozinha (azulejo ate o chao) e o lado de

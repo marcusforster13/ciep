@@ -1,5 +1,5 @@
 {
- "gerado_em": "2026-12-03 15:25",
+ "gerado_em": "2026-12-03 16:34",
  "qualidade": "alta",
  "lightmaps": {
   "01_Rua_Estatico": {
@@ -24,7 +24,7 @@
   },
   "06_Moveis_Estatico": {
    "lm": "lightmaps/LM_06_Moveis.png",
-   "max": 0.42354
+   "max": 0.42353
   },
   "07_Pilotis_Estatico": {
    "lm": "lightmaps/LM_07_Pilotis.png",
@@ -65,7 +65,7 @@
  },
  "lightmap_ganho": 3.14159,
  "exposicao": 1.0,
- "glb_bytes": 72418332,
+ "glb_bytes": 72418116,
  "env": "env/noite_1k.hdr",
  "env_intensidade": 0.35,
  "cameras": {
