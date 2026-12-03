@@ -3061,7 +3061,7 @@ def folha_colada(nome, x, y_parede, vir, zc, m, w=.21, h=.297):
         p_ = c + U * su * (w / 2 - .01) + V * (h / 2 - .01) + nrm * .002
         box(nome + "_Fita", (.06, .002, .02), tuple(p_), M["fita"], C_SOLTO, rot=(0, -su * .7 + ang, math.atan2(-nrm.x, nrm.y)))
     _n_cart += 1
-for x, yp, vir, zf in ((16.0, YC0, "+y", FZ), (18.2, YC0, "+y", FZ), (-3.4, YC1, "-y", FZ), (22.2, PC0, "+y", P1Z), (23.5, PC0, "+y", P1Z)):
+for x, yp, vir, zf in ((16.0, YC0, "+y", FZ), (18.2, YC0, "+y", FZ), (-2.7, YC1, "-y", FZ), (22.75, PC0, "+y", P1Z), (23.6, PC0, "+y", P1Z)):      # longe das placas de extintor (-3,5 e 22,0), que ficavam por cima das folhas
     folha_colada("Corredor_Aviso_Colado", x, yp, vir, zf + 1.78 + _ra.uniform(-.05, .05), M_AVISOS[_n_cart % 4])          # acima da barra azul (1,40 m)
     if _ra.random() < .6: folha_colada("Corredor_Aviso_Colado", x + _ra.choice((-.32, .32)), yp, vir, zf + 1.75 + _ra.uniform(-.06, .06), M_AVISOS[(_n_cart + 1) % 4])
 say("[DETALHE] folhas coladas com fita nos corredores: %d" % _n_cart)
@@ -3303,6 +3303,78 @@ if _mac:
         _t = bpy.data.objects.new("Sala_203_Porta_Macaneta", me_); C_SOLTO.objects.link(_t); _t.location = (34.95 + .34, PC0 + sy * .02, _dz)
 bloqueio("Bloqueio_Porta_203", (1.0, .2, 2.2), (34.95, PC0, P1Z + 1.1))
 say("[SALA 203] trancada: %d objetos retirados (~%d triangulos)" % (len(_fora), _tri203))
+# cafe da recepcao e jarras/copos do refeitorio: modelos do autor (03/12)
+trocar_peca("garrafa_termica_realista.glb", [_obs(r"^Recepcao_Garrafa_Termica")])
+trocar_peca("copinhos_cafe_realista.glb", [_obs(r"^Recepcao_Copinho_Cafe")])
+trocar_peca("copo_plastico_realista.glb", _cada(r"^Recepcao_Copinho_Usado(\.\d+)?$") + _cada(r"^Refeitorio_Copo(\.\d+)?$"))
+trocar_peca("jarra_suco_realista.glb", _cada(r"^Refeitorio_Jarra_Suco(\.\d+)?$"), girar_acaso=True)
+# talher das bandejas: o garfo do autor da Violencia Domestica (modelo com 3,19 de comprimento -> 17 cm; 9,8 mil tri -> ~1 mil)
+trocar_peca("talher_garfo.glb", _cada(r"^Refeitorio_Comida_Colher(\.\d+)?$"), sem_mat=bpy.data.materials.get("Talher_Inox"), dec=.1, escala=.17 / 3.194)
+# ------------------------------------------------------------------ rodape de granilite (pedido do autor, 03/12)
+# Faixa de 10 cm da mesma pedra do piso, saltando 1,5 cm da parede, em toda parede interna de reboco que encosta num piso
+# de granilite (corredores, salas, recepcao, direcao, refeitorio). Banheiro e cozinha (azulejo ate o chao) e o lado de
+# fora ficam sem. As portas ficam livres sozinhas: cada trecho de parede e um objeto e o vao da porta nao tem parede.
+# Para TIRAR: RODAPE = False e rodar o bake de novo.
+RODAPE = True
+if RODAPE:
+    bpy.context.view_layer.update(); _dg = bpy.context.evaluated_depsgraph_get()
+    _PISOS_ROD = {"Piso_Granilite", "Piso_Corredor", "Piso_Direcao"}
+    _DECAL = ("Sujeira", "Img_", "Rodape", "Umidade", "Infiltracao", "Mancha", "Fissura", "Desgaste")   # adesivos: o raio atravessa
+    _RH, _RT, _PS = .10, .022, .02                                  # 2,2 cm: cobre a barra azul pintada (sai 1,8 cm)
+    def _piso_rod(x, y, zb):
+        o_ = Vector((x, y, zb + .04)); ok = False
+        for _ in range(8):                                             # atravessa adesivos e a marcacao do extintor no chao
+            ok, loc, nor, _i, ob, _m = scene.ray_cast(_dg, o_, Vector((0, 0, -1)), distance=.2)
+            if not ok or not (ob and (ob.name.startswith("Extintor_") or any(k_ in ob.name for k_ in _DECAL))): break
+            o_ = loc + Vector((0, 0, -.002))
+        if not ok or not ob or abs(nor.z) < .9 or not ob.material_slots: return None       # piso do corredor de cima tem a face para baixo
+        m_ = ob.material_slots[0].material
+        return (m_, loc.z) if m_ and m_.name in _PISOS_ROD else None
+    _paredes = [o for o in bpy.data.objects if o.type == "MESH" and o.material_slots and o.material_slots[0].material
+                and o.material_slots[0].material.name in ("Reboco_Interno", "Fachada_Branca") and not o.name.startswith(("Sujeira", "Img_", "Rodape"))]
+    _n_rod = [0, 0.0]
+    for w_ in _paredes:
+        bb = [w_.matrix_world @ Vector(c) for c in w_.bound_box]
+        mn = Vector([min(v[i] for v in bb) for i in range(3)]); mx = Vector([max(v[i] for v in bb) for i in range(3)])
+        dx, dy = mx.x - mn.x, mx.y - mn.y
+        if min(dx, dy) > .45 or max(dx, dy) < .1 or mx.z - mn.z < .25: continue
+        ax = 0 if dx >= dy else 1; tx = 1 - ax                         # ax = comprimento, tx = espessura
+        col_ = w_.users_collection[0]
+        for sd in (-1, 1):
+            f_ = (mx[tx] if sd > 0 else mn[tx])
+            n_ = max(1, int((mx[ax] - mn[ax]) / _PS)); run = []
+            def fecha(run):
+                if len(run) < 3: return
+                a_, b_ = run[0][0] - _PS / 2, run[-1][0] + _PS / 2; zf_ = min(r[2] for r in run)
+                ms_ = [r[1] for r in run]; m_ = max(set(ms_), key=ms_.count)      # dois pisos no mesmo nivel: o que mais aparece
+                c_ = [0, 0]; c_[ax] = (a_ + b_) / 2; c_[tx] = f_ + sd * _RT / 2
+                t_ = [0, 0]; t_[ax] = b_ - a_; t_[tx] = _RT
+                box("Rodape_Granilite", (t_[0], t_[1], _RH), (c_[0], c_[1], zf_ + _RH / 2 - .002), m_, col_, bevel=.003)
+                _n_rod[0] += 1; _n_rod[1] += b_ - a_
+            for k in range(n_):
+                u_ = mn[ax] + (k + .5) * (mx[ax] - mn[ax]) / n_
+                p_ = [0, 0]; p_[ax] = u_; p_[tx] = f_ + sd * .03
+                r_ = _piso_rod(p_[0], p_[1], mn.z)
+                if r_:                                                 # tem que bater na propria parede: vao (sem parede), porta
+                    q_ = [0, 0]; q_[ax] = u_; q_[tx] = f_ + sd * .07; dh_ = [0, 0]; dh_[tx] = -sd      # fechada, batente ou movel encostado = sem rodape
+                    oh_ = Vector((q_[0], q_[1], r_[1] + .05)); dv_ = Vector((dh_[0], dh_[1], 0)); bate = False
+                    for _ in range(6):
+                        okh, lh_, _n, _i, obh, _m = scene.ray_cast(_dg, oh_, dv_, distance=.12)
+                        if not okh: break
+                        mn_ = obh.material_slots[0].material.name if obh.material_slots and obh.material_slots[0].material else ""
+                        if obh is w_ or (mn_ in ("Reboco_Interno", "Fachada_Branca") and abs((lh_ - oh_).dot(dv_) - .07) < .01): bate = True; break
+                        if any(k_ in obh.name for k_ in _DECAL) or mn_ == "Barra_Azul": oh_ = lh_ + dv_ * .001; continue
+                        break
+                    if not bate: r_ = None
+                if r_:   # cor: o piso que se ve no meio do ambiente (perto da parede a faixa do corredor invade a sala)
+                    p2_ = [0, 0]; p2_[ax] = u_; p2_[tx] = f_ + sd * .35
+                    r2_ = _piso_rod(p2_[0], p2_[1], mn.z)
+                    if r2_: r_ = (r2_[0], r_[1])
+                if r_: run.append((u_, r_[0], r_[1]))
+                else:
+                    fecha(run); run = [(u_, r_[0], r_[1])] if r_ else []
+            fecha(run)
+    say("[RODAPE] %d trechos, %.0f m de rodape de granilite" % (_n_rod[0], _n_rod[1]))
 bpy.data.collections.remove(C_TMP)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(AQUI, "ciep.blend"))
 tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in scene.objects if o.type == "MESH")
