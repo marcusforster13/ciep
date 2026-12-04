@@ -1,10 +1,10 @@
 A MENSAGEM (CIEP) - VERSAO VR OTIMIZADA
 
-DEPOIS: 1042754 tris | 40 malhas | 357 slots de material (~draw calls) | 87 luzes
+DEPOIS: 1054876 tris | 40 malhas | 361 slots de material (~draw calls) | 87 luzes
 
 Triangulos por colecao:
-  12_Objetos_Soltos                    785096
-  06_Moveis                            122960
+  12_Objetos_Soltos                    794786
+  06_Moveis                            125392
   03_Predio_Fachada                     38928
   08_Interativos                        22802
   04_Terreo_Interior                    17874
@@ -17,16 +17,16 @@ Triangulos por colecao:
 
 Etapas:
   - Grama instanciada removida de 0 gramados; subdivisao=1, remesh 0.16 m, decimate 35% na folhagem.
-  - Modificadores aplicados em 5074 objetos; textos e fios convertidos em malha.
+  - Modificadores aplicados em 5068 objetos; textos e fios convertidos em malha.
   - Bake de 0 materiais procedurais em texturas de imagem.
   - 30 materiais com texturas CC0 convertidos para UV + PNG (cor, rugosidade, normal).
   - UVs em caixa (escala real em metros) aplicadas em todas as malhas.
-  - Colisao: 1320 caixas orientadas preparadas.
+  - Colisao: 1315 caixas orientadas preparadas.
   - 6 conjuntos interativos unidos (1 malha por conjunto).
-  - 5039 objetos estaticos unidos em 1 malha por colecao (menos draw calls).
+  - 5033 objetos estaticos unidos em 1 malha por colecao (menos draw calls).
   - Exportado: ciep_VR.glb
   - Exportado: ciep_VR.fbx
-  - Colisao: 1320 caixas, 15840 tris -> colisao.glb / colisao.fbx
+  - Colisao: 1315 caixas, 15780 tris -> colisao.glb / colisao.fbx
 
 Proximos passos no motor (Unity/Unreal):
   - Iluminacao: marcar a geometria estatica como Static e fazer bake de lightmaps
