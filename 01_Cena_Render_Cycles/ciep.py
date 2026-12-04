@@ -3061,9 +3061,22 @@ def folha_colada(nome, x, y_parede, vir, zc, m, w=.21, h=.297):
         p_ = c + U * su * (w / 2 - .01) + V * (h / 2 - .01) + nrm * .002
         box(nome + "_Fita", (.06, .002, .02), tuple(p_), M["fita"], C_SOLTO, rot=(0, -su * .7 + ang, math.atan2(-nrm.x, nrm.y)))
     _n_cart += 1
+def _so_parede(x, yp, vir, zc, w=.21, h=.297):   # a folha inteira tem que ficar sobre reboco liso (nao em porta, batente ou vao)
+    bpy.context.view_layer.update(); dg_ = bpy.context.evaluated_depsgraph_get(); s_ = 1 if vir == "+y" else -1
+    for dx_ in (-w / 2 - .03, 0, w / 2 + .03):
+        for dz_ in (-h / 2, h / 2):
+            ok_, loc_, _n, _i, ob_, _m = scene.ray_cast(dg_, Vector((x + dx_, yp + s_ * .4, zc + dz_)), Vector((0, -s_, 0)), distance=.45)
+            if not ok_ or abs(loc_.y - (yp + s_ * .1)) > .02 or not ob_.material_slots or not ob_.material_slots[0].material: return False
+            if ob_.material_slots[0].material.name not in ("Reboco_Interno", "Fachada_Branca") and not any(k_ in ob_.name for k_ in ("Sujeira", "Img_", "Umidade", "Infiltracao", "Mancha", "Fissura", "Desgaste", "Aviso_Colado")): return False
+    return True
 for x, yp, vir, zf in ((16.0, YC0, "+y", FZ), (18.2, YC0, "+y", FZ), (-2.7, YC1, "-y", FZ), (22.75, PC0, "+y", P1Z), (23.6, PC0, "+y", P1Z)):      # longe das placas de extintor (-3,5 e 22,0), que ficavam por cima das folhas
-    folha_colada("Corredor_Aviso_Colado", x, yp, vir, zf + 1.78 + _ra.uniform(-.05, .05), M_AVISOS[_n_cart % 4])          # acima da barra azul (1,40 m)
-    if _ra.random() < .6: folha_colada("Corredor_Aviso_Colado", x + _ra.choice((-.32, .32)), yp, vir, zf + 1.75 + _ra.uniform(-.06, .06), M_AVISOS[(_n_cart + 1) % 4])
+    z1_ = zf + 1.78 + _ra.uniform(-.05, .05)
+    if not _so_parede(x, yp, vir, z1_): say("[DETALHE] folha em x=%.2f pulada: nao e parede lisa" % x); continue
+    folha_colada("Corredor_Aviso_Colado", x, yp, vir, z1_, M_AVISOS[_n_cart % 4])          # acima da barra azul (1,40 m)
+    if _ra.random() < .6:
+        z2_ = zf + 1.75 + _ra.uniform(-.06, .06)
+        for x2_ in sorted((x - .32, x + .32), key=lambda _: _ra.random()):   # segunda folha do lado que for parede (nunca sobre a porta)
+            if _so_parede(x2_, yp, vir, z2_): folha_colada("Corredor_Aviso_Colado", x2_, yp, vir, z2_, M_AVISOS[(_n_cart + 1) % 4]); break
 say("[DETALHE] folhas coladas com fita nos corredores: %d" % _n_cart)
 # 5) refeitorio, cozinha, cafe na recepcao, bebedouros e lixo miudo no patio (pedido do autor, 01/12)
 M.update({"bandeja": mat("Bandeja_Plastico_Bege", "#d9c9a3", .45), "bandeja_l": mat("Bandeja_Plastico_Laranja", "#d9792f", .45),
@@ -3200,6 +3213,7 @@ for k, cm in enumerate(("arroz", "feijao", "macarrao", "frango", "salada", "faro
 _rf = random.Random(4242); _n_pr = 0
 _PRATO_DV = None                                                    # (prato retirado: a comida vai direto nas divisoes da bandeja)
 _COMIDA = {k: _malha_glb("comida_%s_realista.glb" % k) for k in ("arroz", "feijao", "bife", "batatas")}   # comida da Violencia Domestica
+_SALADA = _malha_glb("salada_bandeja_realista.glb", dec=.25)            # salada do autor (7,7 mil tri -> ~1,9 mil)
 # divisoes da bandeja do autor (centro da caixa da bandeja; fundo a 4 mm): (peca, dx, dy, escala x, escala y, giro)
 _DIVISOES = (("arroz", -.055, .079, 1.75, 1.1, 0), ("feijao", .121, .079, 1.4, 1.4, 0), ("bife", -.104, -.074, .85, .85, PI / 2),
              ("batatas", .014, -.074, .95, .95, 0))
@@ -3210,7 +3224,10 @@ def comida_na_bandeja(nome, x, y, z, rz):
     for k, dx, dy, ex, ey, g in _DIVISOES:
         if not _COMIDA.get(k): continue
         t_ = bpy.data.objects.new(nome + "_" + k, _COMIDA[k]); C_SOLTO.objects.link(t_); t_.location = pos(dx, dy); t_.rotation_euler = (0, 0, rz + g); t_.scale = (ex, ey, 1)
-    for j, (sx_, sy_, cor_) in enumerate(((-.02, -.03, "salada"), (.018, -.028, "salada"), (-.016, .005, "salada"), (.02, .008, "salada"),
+    if _SALADA:
+        t_ = bpy.data.objects.new(nome + "_Salada", _SALADA); C_SOLTO.objects.link(t_); t_.location = pos(.132, -.071); t_.rotation_euler = (0, 0, rz)
+    else:
+     for j, (sx_, sy_, cor_) in enumerate(((-.02, -.03, "salada"), (.018, -.028, "salada"), (-.016, .005, "salada"), (.02, .008, "salada"),
                                            (0, .035, "salada"), (-.004, -.008, "salada"), (.015, .036, "tomate"), (-.02, .036, "tomate"))):
         px, py, pz = pos(.132 + sx_, -.074 + sy_)                                 # alface amontoada e rodelas de tomate
         esfera(nome + "_Salada", .024 if cor_ == "salada" else .016, (px, py, pz + .008 + (j % 3) * .003), M[cor_], C_SOLTO, sub=1, esc=(1, 1.2, .35))
@@ -3308,6 +3325,22 @@ trocar_peca("garrafa_termica_realista.glb", [_obs(r"^Recepcao_Garrafa_Termica")]
 trocar_peca("copinhos_cafe_realista.glb", [_obs(r"^Recepcao_Copinho_Cafe")])
 trocar_peca("copo_plastico_realista.glb", _cada(r"^Recepcao_Copinho_Usado(\.\d+)?$") + _cada(r"^Refeitorio_Copo(\.\d+)?$"))
 trocar_peca("jarra_suco_realista.glb", _cada(r"^Refeitorio_Jarra_Suco(\.\d+)?$"), girar_acaso=True)
+# cozinha: balde e rodo do autor (03/12)
+trocar_peca("cozinha_balde_realista.glb", [_obs(r"^Cozinha_Balde$")])
+trocar_peca("cozinha_rodo_realista.glb", [_obs(r"^Cozinha_Rodo(_Cabo)?$")])
+trocar_peca("cozinha_saco_arroz_realista.glb", _cada(r"^Cozinha_Saco_Arroz(\.\d+)?$"))
+trocar_peca("cozinha_tabua_realista.glb", [_obs(r"^Cozinha_Tabua$")])
+trocar_peca("cozinha_escorredor_pratos_realista.glb", [_obs(r"^Cozinha_Escorredor_Pratos$") + _obs(r"^Cozinha_Escorredor_Prato(\.\d+)?$")])   # escorredor primeiro: os pratos de pe giram
+def _com_partes(base, partes):   # cada copia junto com as partes de mesmo sufixo (.001 com .001)
+    gs = []
+    for o in _obs(r"^%s(\.\d+)?$" % base):
+        suf = o.name[len(base):]; gs.append([o] + [bpy.data.objects[p_ + suf] for p_ in partes if (p_ + suf) in bpy.data.objects])
+    return gs
+trocar_peca("cozinha_fardo_alimentos_realista.glb", _com_partes("Cozinha_Fardo", ("Cozinha_Fardo_Faixa",)))
+trocar_peca("cozinha_galao_agua_realista.glb", _com_partes("Cozinha_Galao", ("Cozinha_Galao_Gargalo", "Cozinha_Galao_Tampa")))
+trocar_peca("cozinha_mesa_preparo_realista.glb", [_obs(r"^Cozinha_Mesa_Preparo$") + _obs(r"^Cozinha_Mesa_Preparo_(Prateleira|Pe)(\.\d+)?$")])
+trocar_peca("cozinha_bacia_realista.glb", [_obs(r"^Cozinha_Bacia$")])
+trocar_peca("cozinha_oleo_realista.glb", _cada(r"^Cozinha_Oleo(\.\d+)?$"))
 # talher das bandejas: o garfo do autor da Violencia Domestica, deitado (talher_garfo.glb vem em pe; modelo com 3,19 de comprimento -> 17 cm; 9,8 mil tri -> ~1 mil)
 trocar_peca("talher_garfo_deitado.glb", _cada(r"^Refeitorio_Comida_Colher(\.\d+)?$"), sem_mat=bpy.data.materials.get("Talher_Inox"), dec=.1, escala=.17 / 3.194)
 # ------------------------------------------------------------------ rodape de granilite (pedido do autor, 03/12)
