@@ -3069,11 +3069,11 @@ def _so_parede(x, yp, vir, zc, w=.21, h=.297):   # a folha inteira tem que ficar
             if not ok_ or abs(loc_.y - (yp + s_ * .1)) > .02 or not ob_.material_slots or not ob_.material_slots[0].material: return False
             if ob_.material_slots[0].material.name not in ("Reboco_Interno", "Fachada_Branca") and not any(k_ in ob_.name for k_ in ("Sujeira", "Img_", "Umidade", "Infiltracao", "Mancha", "Fissura", "Desgaste", "Aviso_Colado")): return False
     return True
-for x, yp, vir, zf in ((16.0, YC0, "+y", FZ), (18.2, YC0, "+y", FZ), (-2.7, YC1, "-y", FZ), (22.75, PC0, "+y", P1Z), (23.6, PC0, "+y", P1Z)):      # longe das placas de extintor (-3,5 e 22,0), que ficavam por cima das folhas
+for x, yp, vir, zf in ((16.0, YC0, "+y", FZ), (18.2, YC0, "+y", FZ), (-3.02, YC1, "-y", FZ), (22.75, PC0, "+y", P1Z), (23.6, PC0, "+y", P1Z)):      # longe das placas de extintor (-3,5 e 22,0), que ficavam por cima das folhas
     z1_ = zf + 1.78 + _ra.uniform(-.05, .05)
     if not _so_parede(x, yp, vir, z1_): say("[DETALHE] folha em x=%.2f pulada: nao e parede lisa" % x); continue
     folha_colada("Corredor_Aviso_Colado", x, yp, vir, z1_, M_AVISOS[_n_cart % 4])          # acima da barra azul (1,40 m)
-    if _ra.random() < .6:
+    if _ra.random() < .6 and x != -3.02:   # ao lado da Sala de Leitura so uma folha (pedido do autor, 04/12)
         z2_ = zf + 1.75 + _ra.uniform(-.06, .06)
         for x2_ in sorted((x - .32, x + .32), key=lambda _: _ra.random()):   # segunda folha do lado que for parede (nunca sobre a porta)
             if _so_parede(x2_, yp, vir, z2_): folha_colada("Corredor_Aviso_Colado", x2_, yp, vir, z2_, M_AVISOS[(_n_cart + 1) % 4]); break
@@ -3326,7 +3326,10 @@ trocar_peca("copinhos_cafe_realista.glb", [_obs(r"^Recepcao_Copinho_Cafe")])
 trocar_peca("copo_plastico_realista.glb", _cada(r"^Recepcao_Copinho_Usado(\.\d+)?$") + _cada(r"^Refeitorio_Copo(\.\d+)?$"))
 trocar_peca("jarra_suco_realista.glb", _cada(r"^Refeitorio_Jarra_Suco(\.\d+)?$"), girar_acaso=True)
 # cozinha: balde e rodo do autor (03/12)
+trocar_peca("mochila_chao_sujo_realista.glb", _cada(r"^Refeitorio_Mochila_Banco(\.\d+)?$"), dec=.12, girar_acaso=True)   # a mesma mochila das salas (pedido do autor, 04/12)
 trocar_peca("cozinha_balde_realista.glb", [_obs(r"^Cozinha_Balde$")])
+trocar_peca("cozinha_concha_realista.glb", [_obs(r"^Cozinha_Concha(_Cabo)?(\.\d+)?$")])   # jogo de 3 conchas do autor (04/12) pendurado na barra
+trocar_peca("cozinha_pano_prato_realista.glb", [_obs(r"^Cozinha_Pano_(Prato|Faixa)(\.\d+)?$")])   # pano do autor (04/12), pendurado na bancada
 trocar_peca("cozinha_rodo_realista.glb", [_obs(r"^Cozinha_Rodo(_Cabo)?$")])
 trocar_peca("cozinha_saco_arroz_realista.glb", _cada(r"^Cozinha_Saco_Arroz(\.\d+)?$"))
 trocar_peca("cozinha_tabua_realista.glb", [_obs(r"^Cozinha_Tabua$")])
