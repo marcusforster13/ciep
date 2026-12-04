@@ -183,8 +183,9 @@ TABELA = {
     "Poste_Metal":        ("metal_pintado", 1.0, "#3b3d40", grafite, .15),
     "Porta_Ferro":        ("metal_pintado", 1.0, "#5b6066", grafite, .15),
     "Grade_Metal":        ("metal_pintado", 1.0, "#2f3a46", grafite, .1),
+    "Portao_Tubo_Azul":   ("metal_pintado", .5, "#2a5aa8", neutro, .2),       # portao de tela do corredor: tubo de ferro pintado de azul, gasto (pedido do autor, 04/12)
 }
-METAL = {"Aco_Galvanizado": .6, "Armario_Aco_Cinza": .3, "Corrimao_Galvanizado": .7}
+METAL = {"Portao_Tubo_Azul": .35,"Aco_Galvanizado": .6, "Armario_Aco_Cinza": .3, "Corrimao_Galvanizado": .7}
 feitos = []
 for nome, (pasta, tile, tint, rec, relevo) in TABELA.items():
     m = bpy.data.materials.get(nome)
