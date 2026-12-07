@@ -121,11 +121,9 @@ export async function iniciarVida(H) {
   // na sombra do jacaranda: sentados no chao
   AL('refem_menino_a', -22.4, -24.6, olharPara(-.4, 1), 'sentado_chao');
   AL('refem_menina_a', -21.9, -22.6, olharPara(-1, -.3), 'sentado_reclinado', { cabelo: '#2b1d14' });
-  AL('refem_menino_a', -25.6, -22.7, olharPara(.8, -.6), 'chutando_sentado', { alt: 1.5 });
-  // no celular
-  AL('refem_menino_a', 5.5, -10.5, olharPara(.3, 1), 'celular_em_pe', { alt: 1.58 });
+  // no celular (quem anda cruza a passarela pelo meio dos arcos, y -13,5 e -18,5: as paredes ficam em x -0,5 e 5,5)
   AL('refem_menina_a', 20.5, -9.2, olharPara(-1, -.4), 'celular_falando', { cabelo: '#3a2416' });
-  pessoa('refem_menino_a', 'Aluno', 1.56, [[-6, -14], [8, -19], [2, -12.5]], { vel: .75, anim: 'celular_andando_m' });
+  pessoa('refem_menino_a', 'Aluno', 1.56, [[-6, -13.5], [9, -13.5], [9, -18.5], [-6, -18.5]], { vel: .75, anim: 'celular_andando_m' });
   pessoa('refem_menina_a', 'Aluna', 1.5, [[24, -20], [8, -22], [18, -17]], { vel: .7, anim: 'celular_andando_f', cabelo: '#4a2f1c' });
   // encostado no pilar da arcada, com o pe na parede
   AL('refem_menino_a', ENC[0], ENC[1], ENC[2], 'encostado_perna');
