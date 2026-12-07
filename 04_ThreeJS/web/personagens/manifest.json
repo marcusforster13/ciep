@@ -144,7 +144,8 @@
    "agachado",
    "andando",
    "correndo",
-   "chorando"
+   "chorando",
+   "pular_corda"
   ]
  },
  "refem_menina_b": {
@@ -155,7 +156,8 @@
    "agachado",
    "andando",
    "correndo",
-   "chorando"
+   "chorando",
+   "pular_corda"
   ]
  },
  "professora": {

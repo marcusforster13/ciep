@@ -79,6 +79,35 @@ export async function iniciarVida(H) {
   // futebol na quadra: so estes dois meninos (um ataca, o outro fica no gol); animacoes do Mixamo (fut_*, gol_*)
   pessoa('refem_menino_a', 'Aluno', 1.45, [[42.25, -21]], { fixo: { giro: olharPara(0, -1), anim: 'fut_parado' } });
   pessoa('refem_menino_b', 'Aluno', 1.47, [[42.25, -34.2]], { fixo: { giro: olharPara(0, 1), anim: 'gol_parado' } });
+  // aluna pulando corda no patio (Mixamo "Jumping Rope"); a corda gira entre as maos, passando sob os pes no alto do pulo
+  const corda = (() => {
+    const p = pessoa('refem_menina_a', 'Aluna', 1.42, [[-3.5, -15.5]], { fixo: { giro: olharPara(0, 1), anim: 'pular_corda' }, cabelo: '#3a2416' });
+    const n = p.n, ac = n.userData.acoes?.pular_corda; if (!ac) { if (n.userData.acoes?.parada) animar(n, 'parada', 1e6, 0); return null; }
+    let mE, mD; n.traverse(o => { if (/L[ _]Hand$/.test(o.name)) mE = o; if (/R[ _]Hand$/.test(o.name)) mD = o; });
+    if (!mE || !mD) return null;
+    // momentos do alto de cada pulo, tirados da propria animacao (componente vertical da pelve)
+    const tr = ac.getClip().tracks.find(t => /Pelvis.*\.position$/.test(t.name)); const alto = [];
+    if (tr) {
+      const v = tr.values, N = tr.times.length, med = [0, 1, 2].map(c => { let s = 0, q = 0; for (let i = 0; i < N; i++) { s += v[i * 3 + c]; q += v[i * 3 + c] ** 2; } return q / N - (s / N) ** 2; });
+      const c = med.indexOf(Math.max(...med));
+      for (let i = 1; i < N - 1; i++) if (v[i * 3 + c] > v[(i - 1) * 3 + c] && v[i * 3 + c] >= v[(i + 1) * 3 + c]) alto.push(tr.times[i]);
+    }
+    const dur = ac.getClip().duration;
+    // corda: meia elipse fixa (das maos ate ,85 m de "barriga"), que gira em volta da linha entre as maos
+    const pts = []; for (let k = 0; k <= 20; k++) { const a = Math.PI * k / 20; pts.push(new THREE.Vector3(-Math.cos(a) * .5, -Math.sin(a) * .85, 0)); }
+    const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, .006, 4), new THREE.MeshBasicMaterial({ color: 0xd84a3a }));
+    scene.add(m);
+    const pe = new THREE.Vector3(), pd = new THREE.Vector3(), eixo = new THREE.Vector3(), q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
+    return { p, m, atualizar() {
+      mE.getWorldPosition(pe); mD.getWorldPosition(pd);
+      const t = ac.time % dur; let ang;
+      if (alto.length > 1) { let k = alto.findIndex(a => a > t); if (k < 0) k = alto.length; const a0 = k ? alto[k - 1] : alto[alto.length - 1] - dur, a1 = k < alto.length ? alto[k] : alto[0] + dur; ang = 2 * Math.PI * (t - a0) / (a1 - a0); }
+      else ang = 2 * Math.PI * t / .55;
+      eixo.subVectors(pe, pd); const w = eixo.length(); eixo.normalize();
+      m.position.addVectors(pe, pd).multiplyScalar(.5); m.scale.set(Math.max(.4, w), 1, 1);
+      q.setFromUnitVectors(X, eixo); m.quaternion.copy(q); m.rotateX(ang);       // ang 0 = corda embaixo (alto do pulo)
+    } };
+  })();
   // professora passando pela galeria do predio
   pessoa('professora', 'Professora', 1.64, [[-16, 1.5], [16, 1.5]], { vel: .95, pausa: [4, 9], uniforme: false });
 
@@ -286,12 +315,14 @@ export async function iniciarVida(H) {
     const off = t < piscaAte && Math.sin(t * .09) * Math.sin(t * .023) > -.1;
     mTubo.color.copy(off ? COR_OFF : COR_ON);
     bola.visible = visivel && modo === 'normal';
+    if (corda) corda.m.visible = bola.visible;
     if (!visivel) return;
     if (modo === 'crise') {
       for (const p of pessoas) { if (p.fora) continue; p.n.userData.mixer?.update(dt); if (p.fuga) fugir(p, dt); }
       return;
     }
     jogo(dt);
+    if (corda) corda.atualizar();
     for (const p of pessoas) {
       p.n.userData.mixer?.update(dt);
       if (p.fixo || p.rota.length < 2) continue;

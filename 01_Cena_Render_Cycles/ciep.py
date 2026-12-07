@@ -243,7 +243,7 @@ def malha(name, verts, faces, m, col, parent=None, pos=(0, 0, 0), smooth=False, 
 
 def texto_malha(conteudo, tam, espaco=1.0):
     cu = bpy.data.curves.new("_txt", "FONT"); cu.body = conteudo; cu.size = tam; cu.align_x = "CENTER"; cu.align_y = "CENTER"
-    cu.resolution_u = 2; cu.space_character = espaco
+    cu.resolution_u = 8 if tam >= .12 else 2; cu.space_character = espaco      # letreiros grandes com curva lisa (o O do REFEITORIO saia em octogono)
     tmp = bpy.data.objects.new("_txt_tmp", cu); scene.collection.objects.link(tmp)
     bpy.context.view_layer.update()
     me = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
@@ -851,7 +851,7 @@ for fy0, rz in ((0.0, 0.0), (PROF, PI)):
 M["letra_metal"] = mat("Letra_Metal_Escovado", "#8a6a3c", .35, .7)       # bronze: le bem contra a fachada cinza
 def letreiro_metal(nome, conteudo, tam, pos, prof=.03):
     cu = bpy.data.curves.new("_let", "FONT"); cu.body = conteudo; cu.size = tam; cu.align_x = "CENTER"; cu.align_y = "CENTER"
-    cu.resolution_u = 2; cu.extrude = prof / 2; cu.bevel_depth = .002; cu.space_character = 1.05
+    cu.resolution_u = 8 if tam >= .12 else 2; cu.extrude = prof / 2; cu.bevel_depth = .002; cu.space_character = 1.05
     tmp = bpy.data.objects.new("_let_tmp", cu); scene.collection.objects.link(tmp); bpy.context.view_layer.update()
     me = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get())); me.name = nome
     bpy.data.objects.remove(tmp, do_unlink=True); bpy.data.curves.remove(cu); me.materials.append(M["letra_metal"])
@@ -3328,7 +3328,18 @@ trocar_peca("jarra_suco_realista.glb", _cada(r"^Refeitorio_Jarra_Suco(\.\d+)?$")
 # cozinha: balde e rodo do autor (03/12)
 trocar_peca("mochila_chao_sujo_realista.glb", _cada(r"^Refeitorio_Mochila_Banco(\.\d+)?$"), dec=.12, girar_acaso=True)   # a mesma mochila das salas (pedido do autor, 04/12)
 trocar_peca("cozinha_balde_realista.glb", [_obs(r"^Cozinha_Balde$")])
+# mesa do professor (07/12): diario, cadernos, estojo e apagador do autor (exportados da Sala_201, que e a 1a em ordem -> mesma referencia)
+def _por_sala(sufixos):
+    gs = {}
+    for o in _obs(r"^Sala_\d+_(%s)(\.\d+)?$" % sufixos): gs.setdefault(o.name.split("_")[1], []).append(o)
+    return [sorted(g, key=lambda o: (o.name.count("_"), o.name)) for _, g in sorted(gs.items())]
+trocar_peca("sala_mesa_prof_diario_classe_realista.glb", _por_sala("Diario_Classe"))
+trocar_peca("sala_mesa_prof_cadernos_pilha_realista.glb", _por_sala("Cadernos_Pilha"))
+trocar_peca("sala_mesa_prof_estojo_realista.glb", _por_sala("Estojo"))
+trocar_peca("sala_mesa_prof_apagador_realista.glb", _por_sala("Apagador|Apagador_Feltro"))
 trocar_peca("refeitorio_balcao_servir_realista.glb", [_obs(r"^Refeitorio_Balcao$") + _obs(r"^Refeitorio_(Balcao_(Cuba|Vidro|Vidro_Suporte)|Comida|Concha)(\.\d+)?$")])   # balcao do autor (04/12): estrutura, 6 cubas com comida, utensilios e vidro; trilho fica
+trocar_peca("refeitorio_mesa_com_bancos_realista.glb", _cada(r"^Refeitorio_Mesa(\.\d+)?$"))   # mesa com bancos do autor (07/12), as 16 do refeitorio (3,2 mil tri cada)
+trocar_peca("cozinha_cebola_realista.glb", _cada(r"^Cozinha_Cebola(\.\d+)?$"), girar_acaso=True)   # cebola do autor (07/12), as 5 da mesa de preparo
 trocar_peca("cozinha_concha_realista.glb", [_obs(r"^Cozinha_Concha(_Cabo)?(\.\d+)?$")])   # jogo de 3 conchas do autor (04/12) pendurado na barra
 trocar_peca("cozinha_pano_prato_realista.glb", [_obs(r"^Cozinha_Pano_(Prato|Faixa)(\.\d+)?$")])   # pano do autor (04/12), pendurado na bancada
 trocar_peca("cozinha_rodo_realista.glb", [_obs(r"^Cozinha_Rodo(_Cabo)?$")])

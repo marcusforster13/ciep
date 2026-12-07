@@ -90,6 +90,41 @@ export async function iniciarAudio({ scene, camera, renderer }) {
     return Math.min(.95 / pico, Math.pow(10, (-20 - 20 * Math.log10(rms)) / 20), 12);
   }
   const vol = (n, v) => v * (ganho[n] || 1);
+
+  // ---- eco por ambiente: um reverb sintetico (ruido que decai) por tipo de lugar; os sons da cena (vozes dos personagens,
+  // passos, porta, tiro) tambem vao para eles, e so o reverb do lugar onde voce esta fica aberto (troca suave).
+  // [duracao do eco (s), quanto de eco, brilho (Hz)]. Radio e alto-falante nao entram (ja chegam "prontos").
+  const ac = listener.context;
+  const ECO = { azulejo: [1.2, .42, 5200], corredor: [1.6, .3, 4200], sala: [.6, .14, 4500], amplo: [1.4, .18, 3600], quadra: [2.4, .34, 3400] };
+  function respostaEco(seg, brilho) {
+    const sr = ac.sampleRate, n = Math.floor(seg * sr), b = ac.createBuffer(2, n, sr), k = Math.exp(-2 * Math.PI * brilho / sr);
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c); let lp = 0;
+      for (let i = 0; i < n; i++) { const t = i / n; lp = lp * k + (Math.random() * 2 - 1) * Math.pow(1 - t, 2) * Math.exp(-3 * t) * (1 - k); d[i] = i < sr * .012 ? 0 : lp * 4; }
+    }
+    return b;
+  }
+  const envioEco = ac.createGain(), ecos = {};
+  for (const [t, [seg, , brilho]] of Object.entries(ECO)) {
+    const cv = ac.createConvolver(); cv.buffer = respostaEco(seg, brilho);
+    const g = ac.createGain(); g.gain.value = 0; envioEco.connect(cv); cv.connect(g); g.connect(listener.getInput()); ecos[t] = g;
+  }
+  let lugarEco = null;
+  function lugar(bx, by, h) {                              // coordenadas da planta (x, y) e altura
+    if (h > 3.0) return by > 9.5 && by < 12.5 ? 'corredor' : bx > 10 && bx < 40 && by > 3 && by < 21 ? 'sala' : 'amplo';
+    if (bx > -20 && bx < -12 && by > 13 && by < 19) return 'azulejo';              // banheiros
+    if (bx > -47 && bx < -37 && by > 14.5 && by < 21.5) return 'azulejo';          // cozinha
+    if (bx > -20 && bx < 20 && by > 10 && by < 13) return 'corredor';
+    if (bx > -20 && bx < 20 && by > 3 && by < 19) return 'sala';                   // salas, recepcao, direcao
+    if (bx > 33 && bx < 55 && by > -36.5 && by < -11) return 'quadra';
+    if (bx > -50 && bx < 50 && by > 0 && by < 22) return 'amplo';                  // pilotis, refeitorio, galerias
+    return null;                                                                   // ao ar livre: sem eco
+  }
+  function atualizarEco() {
+    const t = lugar(V.x, -V.z, V.y); if (t === lugarEco) return; lugarEco = t;
+    for (const [k, g] of Object.entries(ecos)) g.gain.setTargetAtTime(k === t ? ECO[k][1] : 0, ac.currentTime, .35);
+  }
+  const comEco = (a, n) => { if (!/^(radio_|amb_|sirene)/.test(n)) try { a.getOutput().connect(envioEco); } catch (e) { } };
   // toca so um trecho do arquivo (ini, dur em segundos), com 1 s de saida suave
   function recorte(a, d, v) {
     if (d.ritmo) a.setPlaybackRate(d.ritmo);              // fala mais lenta (e um pouco mais grave)
@@ -120,7 +155,7 @@ export async function iniciarAudio({ scene, camera, renderer }) {
   function posicional(n, d) {
     const a = new THREE.PositionalAudio(listener); a.setBuffer(buffers[n]); a.setLoop(true);
     a.setRefDistance(d.ref); a.setRolloffFactor(d.rolloff); a.setDistanceModel('exponential'); a.setVolume(mudo ? 0 : vol(n, d.vol));
-    const o = new THREE.Object3D(); o.position.fromArray(d.pos); o.add(a); scene.add(o); a.play();
+    const o = new THREE.Object3D(); o.position.fromArray(d.pos); o.add(a); scene.add(o); a.play(); comEco(a, n);
     posicionais.push({ n, a, o, d, k: 1 });
     return a;
   }
@@ -149,7 +184,7 @@ export async function iniciarAudio({ scene, camera, renderer }) {
   const naFase = d => (!d.fases || d.fases.includes(fase)) ? 1 : 0;
   function quadro(dt) {
     if (!ligado) return;
-    camera.getWorldPosition(V);
+    camera.getWorldPosition(V); atualizarEco();
     const alvo = (V.x > -50 && V.x < 50 && V.z > -22 && V.z < 0) ? 1 : 0;    // sob o predio (galerias, salas, pilotis)
     dentro += (alvo - dentro) * Math.min(1, dt * 1.5);
     const alvoAbaixa = listener.context.currentTime < falaAte ? .45 : 1;
@@ -178,10 +213,11 @@ export async function iniciarAudio({ scene, camera, renderer }) {
       let a;
       if (pos) {
         a = new THREE.PositionalAudio(listener); a.setBuffer(buffers[n]); a.setRefDistance(n.startsWith('fala_') ? 2.2 : 1.2); a.setVolume(vol(n, d.vol));
-        const o = new THREE.Object3D(); o.position.copy(pos); o.add(a); scene.add(o); recorte(a, d, vol(n, d.vol)); a.play();
+        const o = new THREE.Object3D(); o.position.copy(pos); o.add(a); scene.add(o); recorte(a, d, vol(n, d.vol)); a.play(); comEco(a, n);
         a.onEnded = () => { a.isPlaying = false; scene.remove(o); };
       } else {
         a = new THREE.Audio(listener); a.setBuffer(buffers[n]); a.setVolume(vol(n, d.vol)); recorte(a, d, vol(n, d.vol)); a.play();
+        if (!n.startsWith('fala_')) comEco(a, n);          // tiro, recarga, porta, granada do proprio jogador ecoam no lugar; falas sem posicao (radio, alto-falante) nao
       }
       if (!analisar || !a.source) return true;
       const an = listener.context.createAnalyser(); an.fftSize = 512; a.source.connect(an);
@@ -196,7 +232,7 @@ export async function iniciarAudio({ scene, camera, renderer }) {
     desbloquear,
     quadro, carregados: () => Object.keys(buffers),
     falas: () => Object.fromEntries(Object.entries(fala).map(([k, v]) => [k, [+v.ini.toFixed(2), +v.dur.toFixed(2), +buffers[k].duration.toFixed(2), +(ganho[k] || 1).toFixed(2)]])),
-    estado: () => ({ contexto: listener.context.state, ligado, mudo, dentro: +dentro.toFixed(2), ganho: Object.fromEntries(Object.entries(ganho).map(([k, v]) => [k, +v.toFixed(2)])),
+    estado: () => ({ contexto: listener.context.state, ligado, mudo, dentro: +dentro.toFixed(2), eco: lugarEco, ganho: Object.fromEntries(Object.entries(ganho).map(([k, v]) => [k, +v.toFixed(2)])),
       ambientes: ambientes.map(({ a }) => ({ tocando: a.isPlaying, volume: +a.getVolume().toFixed(2) })),
       posicionais: posicionais.map(({ n, a }) => ({ n, tocando: a.isPlaying })) })
   };

@@ -401,6 +401,14 @@
       ]
     }
   ],
+  "alto_falante": {
+    "_nota": "Avisos da Dona Célia (secretaria) no alto-falante da escola; o arquivo já tem o plim e o som de caixa.",
+    "chegada": "Bom dia, comunidade escolar. Lembrando que hoje, às dezoito horas, tem reunião de pais no refeitório.",
+    "lucas": "Atenção. Aluno Lucas, da turma 901, favor comparecer à secretaria. Aluno Lucas, turma 901.",
+    "rotina": "Atenção, professores: a merenda do segundo turno sai às dez e meia. Liberem as turmas na ordem, por favor.",
+    "salas": "Atenção, professores: mantenham as turmas dentro das salas até segundo aviso. Está tudo sob controle. Obrigada.",
+    "encerramento": "Atenção, comunidade escolar: as atividades seguem normalmente. Obrigada a todos pela compreensão."
+  },
   "radio": {
     "inicio": "Viatura, deslocar para o CIEP Tancredo Neves. A direção recebeu um print com ameaça de ataque à escola. Verificar a origem e a situação no local.",
     "chegada": "Ciente, viatura no local. Mantenha a sala informada.",
@@ -826,6 +834,11 @@
   "vozes": {
     "_nota": "Gerado por 06_Audio/gerar_vozes_elevenlabs.js. O site acha o áudio pelo texto exato da fala.",
     "falas": [
+      { "arquivo": "fala_secretaria_01", "personagem": "Dona Célia (secretaria, alto-falante)", "quando": "Alto-falante: chegada", "texto": "Bom dia, comunidade escolar. Lembrando que hoje, às dezoito horas, tem reunião de pais no refeitório." },
+      { "arquivo": "fala_secretaria_02", "personagem": "Dona Célia (secretaria, alto-falante)", "quando": "Alto-falante: lucas", "texto": "Atenção. Aluno Lucas, da turma 901, favor comparecer à secretaria. Aluno Lucas, turma 901." },
+      { "arquivo": "fala_secretaria_03", "personagem": "Dona Célia (secretaria, alto-falante)", "quando": "Alto-falante: rotina", "texto": "Atenção, professores: a merenda do segundo turno sai às dez e meia. Liberem as turmas na ordem, por favor." },
+      { "arquivo": "fala_secretaria_04", "personagem": "Dona Célia (secretaria, alto-falante)", "quando": "Alto-falante: salas", "texto": "Atenção, professores: mantenham as turmas dentro das salas até segundo aviso. Está tudo sob controle. Obrigada." },
+      { "arquivo": "fala_secretaria_05", "personagem": "Dona Célia (secretaria, alto-falante)", "quando": "Alto-falante: encerramento", "texto": "Atenção, comunidade escolar: as atividades seguem normalmente. Obrigada a todos pela compreensão." },
       {
         "arquivo": "fala_radio_01",
         "personagem": "Sala de operações (rádio)",

@@ -180,6 +180,8 @@ export async function iniciar(ctx) {
     window.__som?.tocar('radio_bip', null, false, { vol: .35 });
   }
   const voce = (texto, seg = 3) => legenda('Você', texto, seg);
+  // alto-falante da escola: Dona Celia, da secretaria (o audio ja tem o plim e o som de caixa)
+  const altoFalante = k => { const t = CEN.alto_falante?.[k]; return t ? dizer(null, 'Alto-falante · Secretaria', t, 'f', null) : Promise.resolve(); };
 
   /* ================= personagens (Rocketbox, MIT); sem o arquivo, boneco simples ================= */
   function boneco(nome, corRoupa, altura = 1.7) {
@@ -756,7 +758,7 @@ export async function iniciar(ctx) {
     ['apoio', 'pm_apoio', 'Policial de apoio', [12.0, -41.5], [-1, 0], 'm', 1.8],
     ['inspetora', 'inspetora', 'Funcionária da portaria', [6.6, -35.6], [-.3, -1], 'f', 1.64],
     ['responsavel', 'responsavel', 'Responsável (pai de aluna)', [-6.0, 5.0], [0, -1], 'm', 1.78],
-    ['diretora', 'diretora', 'Diretora', [2.4, 7.8], [0, -1], 'f', 1.66],
+    ['diretora', 'diretora', 'Diretora', [3.65, 7.55], [-.4, -1], 'f', 1.66],      // em pe ao lado da mesa (em 2,4/7,8 ficava dentro da cadeira dela)
     ['funcionario', 'funcionario', 'Seu Jorge (inspetor de corredor)', [-9.0, 11.0], [1, 0], 'm', 1.74],
     ['aluno', 'aluno', 'Lucas (aluno, 9º ano)', [6.65, 15.9], [-1, 0], 'j', 1.68],
   ];
@@ -863,7 +865,7 @@ export async function iniciar(ctx) {
     const indicios = real() || A.fatos.some(f => /foto de um revólver|mochila pesada|ausente/.test(f));
     if (real()) registrar('abrigamento');
     else if (S.variacao.origem === 'corrente_antiga' && !indicios) { registrar('alarme_desproporcional'); if (S.modo === 'treino') setTimeout(() => legenda('Instrutor', 'Nada do que foi verificado indica risco concreto. Trancar a escola agora espalha pânico. Verifique primeiro (ponto a validar).', 7), 3500); }
-    diz(npcs.diretora, F.diretora.abrigamento, 'estressada');
+    diz(npcs.diretora, F.diretora.abrigamento, 'estressada').then(() => { if (!A.ameacaAtiva) altoFalante('salas'); });      // a secretaria avisa os professores, sem alarme
   }
   function chamarAluno() {
     const v = S.variacao, f = npcs.funcionario, al = npcs.aluno;
@@ -1001,7 +1003,12 @@ export async function iniciar(ctx) {
   /* ================= radio, decisao e encerramento ================= */
   function falarRadio(tipo) {
     fecharPaineis();
-    if (tipo === 'chegada') { A.chegada = true; registrar('comunicar_chegada'); radio(CEN.radio.chegada); }
+    if (tipo === 'chegada') {
+      A.chegada = true; registrar('comunicar_chegada'); radio(CEN.radio.chegada);
+      const a0 = A;      // avisos da secretaria: rotina na chegada; depois, chamam o Lucas (cap. 3 e 4) ou seguem a rotina (boatos)
+      setTimeout(() => { if (A === a0 && !A.ameacaAtiva) altoFalante('chegada'); }, 9000);
+      setTimeout(() => { if (A === a0 && !A.ameacaAtiva && !A.decidiu) altoFalante(/conflito|ameaca_real/.test(S.variacao.origem) ? 'lucas' : 'rotina'); }, 70000);
+    }
     if (tipo === 'consulta') { A.consultou = true; registrar('consultar_radio'); const t = CEN.radio.consulta[S.variacao.origem === 'corrente_antiga' ? 'corrente_antiga' : 'outra']; fato('Sala de operações: ' + t.replace('Sala de operações: ', '')); radio(t); }
     if (tipo === 'ameaca') {
       A.comunicou = true; registrar('comunicar_ameaca'); radio(CEN.radio.ameaca);
@@ -1020,7 +1027,7 @@ export async function iniciar(ctx) {
       if (op.id === certo) registrar('decisao_correta'); else { registrar('decisao_errada', op.id); if (real() && !A.ameacaAtiva && op.id !== 'flagrante') registrar('ignorou_ameaca'); }
       if (S.modo === 'treino') legenda('Instrutor', (op.id === certo ? 'Correto. ' : 'O adequado aqui: ') + D.decisao_explicacao[v.origem], 12);
       setTimeout(() => painelOpc('Encerramento', 'Registro da ocorrência', D.registro, () => {
-        const depois = () => { radio(CEN.radio.final); setTimeout(finalizar, 5000); };
+        const depois = async () => { await radio(CEN.radio.final); if (!A.ameacaAtiva) await altoFalante('encerramento'); setTimeout(finalizar, 1500); };
         if (!A.orientouEscola) painelOpc('Encerramento', 'Orientação à escola', D.orientacao, depois, '', false); else depois();
       }, '', false), S.modo === 'treino' ? 6000 : 500);
     }, 'Fatos que você verificou:\n' + fatos);
