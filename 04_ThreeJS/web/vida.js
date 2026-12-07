@@ -65,7 +65,8 @@ export async function iniciarVida(H) {
     if (cabelo && cabeloCor) cabeloCor(n, cabelo, papel);
     const p = { n, rota: rota.map(([x, y]) => B(x, y)), i: 1, vel, anim, pausa, espera: Math.random() * 3, fixo, dy, apoio, abrigo };
     n.position.copy(p.rota[0]); pisar(n); n.position.y += dy;        // dy: sentado num banco/degrau (a animacao do Mixamo ja abaixa a pelve)
-    if (fixo) { n.rotation.y = fixo.giro; animar(n, fixo.anim || 'parada', 1e6, 0); n.userData.base = fixo.anim || 'parada'; }
+    if (fixo) { n.rotation.y = fixo.giro; animar(n, fixo.anim || 'parada', 1e6, 0); n.userData.base = fixo.anim || 'parada';
+      const ac = n.userData.acoes?.[fixo.anim]; if (ac && fixo.anim !== 'pular_corda' && !/^(fut|gol)_/.test(fixo.anim)) ac.time = Math.random() * ac.getClip().duration; }      // cada um num ponto da animacao (nao ficam sincronizados)
     if (n.userData.acoes?.[anim]) n.userData.acoes[anim].timeScale = anim === 'correndo' ? 1 : vel / 1.2;
     scene.add(n); pessoas.push(p); return p;
   }
@@ -109,13 +110,13 @@ export async function iniciarVida(H) {
     } };
   })();
   const BANCO = .1, ARQ_X = 52.85, ARQ_DY = .5, CART_DX = .45, CART_DY = .05;      // alturas dos assentos acima do chao (ajustadas no site)
-  const ENC = [[-5.1, -.55, olharPara(0, -1)], [-9.95, -.6, olharPara(.15, -1)]];      // costas na face dos pilares da arcada (y -0,17)
+  const ENC = [-9.95, -.24, olharPara(0, -1)];      // de costas para a face sul do pilar da arcada (y -0,17), de frente para o patio
   // mais vida (animacoes do Mixamo): sentados nos bancos e a sombra da arvore, no celular, torcida na arquibancada, turma 901 na sala 104
   const AL = (papel, x, y, giro, anim, o = {}) => pessoa(papel, /menina/.test(papel) ? 'Aluna' : 'Aluno', o.alt || (/menina/.test(papel) ? 1.5 : 1.54), [[x, y]], { fixo: { giro, anim }, ...o });
   const SUL = olharPara(0, -1), OESTE = olharPara(-1, 0);
   // banco do patio (-14,-7): dois conversando; banco (14,-7): uma descansando
-  AL('refem_menino_b', -14.45, -7.05, SUL, 'sentado_conversando', { dy: BANCO });
-  AL('refem_menina_b', -13.55, -7.05, SUL, 'sentado_conversando', { dy: BANCO, cabelo: '#1c1410' });
+  AL('refem_menino_b', -14.45, -7.05, olharPara(.45, -1), 'sentado_conversando', { dy: BANCO });            // ele conta, ela escuta (virados um para o outro)
+  AL('refem_menina_b', -13.55, -7.05, olharPara(-.45, -1), 'sentado_respirando', { dy: BANCO, cabelo: '#1c1410' });
   AL('refem_menina_b', 14.3, -7.05, SUL, 'sentado_respirando', { dy: BANCO, cabelo: '#6b4526' });
   // na sombra do jacaranda: sentados no chao
   AL('refem_menino_a', -22.4, -24.6, olharPara(-.4, 1), 'sentado_chao');
@@ -126,9 +127,8 @@ export async function iniciarVida(H) {
   AL('refem_menina_a', 20.5, -9.2, olharPara(-1, -.4), 'celular_falando', { cabelo: '#3a2416' });
   pessoa('refem_menino_a', 'Aluno', 1.56, [[-6, -14], [8, -19], [2, -12.5]], { vel: .75, anim: 'celular_andando_m' });
   pessoa('refem_menina_a', 'Aluna', 1.5, [[24, -20], [8, -22], [18, -17]], { vel: .7, anim: 'celular_andando_f', cabelo: '#4a2f1c' });
-  // encostados no pilar da passarela
-  AL('refem_menina_a', ENC[0][0], ENC[0][1], ENC[0][2], 'encostada_musica', { cabelo: '#1c1410' });
-  AL('refem_menino_a', ENC[1][0], ENC[1][1], ENC[1][2], 'encostado_perna');
+  // encostado no pilar da arcada, com o pe na parede
+  AL('refem_menino_a', ENC[0], ENC[1], ENC[2], 'encostado_perna');
   // torcida na arquibancada da quadra (degraus de 0,45 m a partir de x 51,7; o 2o degrau e o assento, os pes no 1o)
   for (const [papel, y, anim, cab] of [['refem_menino_a', -27.5, 'torcendo_sentado'], ['refem_menina_b', -26.7, 'torcendo_sentado', '#2b1d14'],
     ['refem_menina_a', -24.2, 'aplaudindo_sentado', '#5a3b22'], ['refem_menino_b', -23.4, 'torcendo_conversando'], ['refem_menino_a', -19.8, 'aplaudindo_sentado']])
