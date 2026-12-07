@@ -109,7 +109,7 @@ export async function iniciarVida(H) {
       q.setFromUnitVectors(X, eixo); m.quaternion.copy(q); m.rotateX(ang);       // ang 0 = corda embaixo (alto do pulo)
     } };
   })();
-  const BANCO = .1, ARQ_X = 52.85, ARQ_DY = .5, CART_DX = .45, CART_DY = .05;      // alturas dos assentos acima do chao (ajustadas no site)
+  const BANCO = .1, ARQ_X = 52.6, ARQ_DY = .5, CART_DX = .45, CART_DY = .05;      // alturas dos assentos acima do chao (ajustadas no site)
   const ENC = [-9.95, -.24, olharPara(0, -1)];      // de costas para a face sul do pilar da arcada (y -0,17), de frente para o patio
   // mais vida (animacoes do Mixamo): sentados nos bancos e a sombra da arvore, no celular, torcida na arquibancada, turma 901 na sala 104
   const AL = (papel, x, y, giro, anim, o = {}) => pessoa(papel, /menina/.test(papel) ? 'Aluna' : 'Aluno', o.alt || (/menina/.test(papel) ? 1.5 : 1.54), [[x, y]], { fixo: { giro, anim }, ...o });
@@ -130,7 +130,7 @@ export async function iniciarVida(H) {
   // encostado no pilar da arcada, com o pe na parede
   AL('refem_menino_a', ENC[0], ENC[1], ENC[2], 'encostado_perna');
   // torcida na arquibancada da quadra (degraus de 0,45 m a partir de x 51,7; o 2o degrau e o assento, os pes no 1o)
-  for (const [papel, y, anim, cab] of [['refem_menino_a', -27.5, 'torcendo_sentado'], ['refem_menina_b', -26.7, 'torcendo_sentado', '#2b1d14'],
+  for (const [papel, y, anim, cab] of [['refem_menino_a', -27.5, 'torcendo_sentado'], ['refem_menina_b', -26.7, 'sentado_respirando', '#2b1d14'],
     ['refem_menina_a', -24.2, 'aplaudindo_sentado', '#5a3b22'], ['refem_menino_b', -23.4, 'torcendo_conversando'], ['refem_menino_a', -19.8, 'aplaudindo_sentado']])
     AL(papel, ARQ_X, y, OESTE, anim, { dy: ARQ_DY, apoio: .45, cabelo: cab });
   // turma 901 na sala 104 (carteiras em x 4,6 .. 11 / y 15,9 .. 18,3, de frente para o quadro a oeste); o Lucas e do treinamento
