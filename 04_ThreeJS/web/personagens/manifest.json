@@ -113,7 +113,14 @@
    "fut_dominar",
    "gol_parado",
    "gol_pega",
-   "gol_repoe"
+   "gol_repoe",
+   "sentado_chao",
+   "chutando_sentado",
+   "encostado_perna",
+   "celular_em_pe",
+   "celular_andando_m",
+   "torcendo_sentado",
+   "aplaudindo_sentado"
   ]
  },
  "refem_menino_b": {
@@ -133,7 +140,14 @@
    "fut_dominar",
    "gol_parado",
    "gol_pega",
-   "gol_repoe"
+   "gol_repoe",
+   "escrevendo_sentado",
+   "levantando_mao",
+   "sentado_inquieto",
+   "sentado_impaciente",
+   "sentado_respirando",
+   "torcendo_conversando",
+   "sentado_conversando"
   ]
  },
  "refem_menina_a": {
@@ -145,7 +159,12 @@
    "andando",
    "correndo",
    "chorando",
-   "pular_corda"
+   "pular_corda",
+   "sentado_reclinado",
+   "encostada_musica",
+   "celular_falando",
+   "celular_andando_f",
+   "aplaudindo_sentado"
   ]
  },
  "refem_menina_b": {
@@ -157,7 +176,12 @@
    "andando",
    "correndo",
    "chorando",
-   "pular_corda"
+   "celular_em_pe",
+   "escrevendo_sentado",
+   "levantando_mao",
+   "sentado_respirando",
+   "torcendo_sentado",
+   "sentado_conversando"
   ]
  },
  "professora": {

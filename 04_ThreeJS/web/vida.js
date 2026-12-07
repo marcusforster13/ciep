@@ -58,13 +58,13 @@ export async function iniciarVida(H) {
   await H.carregarPapeis?.(p => /^refem_|^professora$/.test(p));
   // o piso da quadra fica 9 cm acima do patio (planta: x 33,5..51, y -36,2..-11,3): sem isso os pes afundavam
   const pisar = n => { const x = n.position.x, z = n.position.z; n.position.y = (x > 33.5 && x < 51 && z > 11.3 && z < 36.2) ? .239 : .15; };
-  function pessoa(papel, nome, alt, rota, { vel = 1.1, anim = 'andando', pausa = [2, 5], uniforme = true, cabelo = null, fixo = null } = {}) {
+  function pessoa(papel, nome, alt, rota, { vel = 1.1, anim = 'andando', pausa = [2, 5], uniforme = true, cabelo = null, fixo = null, dy = 0, apoio = 0, abrigo = false } = {}) {
     const n = personagem(papel, nome, 0x3d4045, alt);
     n.userData.modelo?.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(m => ilum(m.clone())) : ilum(o.material.clone()); });
     if (uniforme && uniformizar && /^refem_/.test(papel)) uniformizar(n, papel);
     if (cabelo && cabeloCor) cabeloCor(n, cabelo, papel);
-    const p = { n, rota: rota.map(([x, y]) => B(x, y)), i: 1, vel, anim, pausa, espera: Math.random() * 3, fixo };
-    n.position.copy(p.rota[0]); pisar(n);
+    const p = { n, rota: rota.map(([x, y]) => B(x, y)), i: 1, vel, anim, pausa, espera: Math.random() * 3, fixo, dy, apoio, abrigo };
+    n.position.copy(p.rota[0]); pisar(n); n.position.y += dy;        // dy: sentado num banco/degrau (a animacao do Mixamo ja abaixa a pelve)
     if (fixo) { n.rotation.y = fixo.giro; animar(n, fixo.anim || 'parada', 1e6, 0); n.userData.base = fixo.anim || 'parada'; }
     if (n.userData.acoes?.[anim]) n.userData.acoes[anim].timeScale = anim === 'correndo' ? 1 : vel / 1.2;
     scene.add(n); pessoas.push(p); return p;
@@ -108,6 +108,36 @@ export async function iniciarVida(H) {
       q.setFromUnitVectors(X, eixo); m.quaternion.copy(q); m.rotateX(ang);       // ang 0 = corda embaixo (alto do pulo)
     } };
   })();
+  const BANCO = .1, ARQ_X = 52.85, ARQ_DY = .5, CART_DX = .45, CART_DY = .05;      // alturas dos assentos acima do chao (ajustadas no site)
+  const ENC = [[-5.1, -.55, olharPara(0, -1)], [-9.95, -.6, olharPara(.15, -1)]];      // costas na face dos pilares da arcada (y -0,17)
+  // mais vida (animacoes do Mixamo): sentados nos bancos e a sombra da arvore, no celular, torcida na arquibancada, turma 901 na sala 104
+  const AL = (papel, x, y, giro, anim, o = {}) => pessoa(papel, /menina/.test(papel) ? 'Aluna' : 'Aluno', o.alt || (/menina/.test(papel) ? 1.5 : 1.54), [[x, y]], { fixo: { giro, anim }, ...o });
+  const SUL = olharPara(0, -1), OESTE = olharPara(-1, 0);
+  // banco do patio (-14,-7): dois conversando; banco (14,-7): uma descansando
+  AL('refem_menino_b', -14.45, -7.05, SUL, 'sentado_conversando', { dy: BANCO });
+  AL('refem_menina_b', -13.55, -7.05, SUL, 'sentado_conversando', { dy: BANCO, cabelo: '#1c1410' });
+  AL('refem_menina_b', 14.3, -7.05, SUL, 'sentado_respirando', { dy: BANCO, cabelo: '#6b4526' });
+  // na sombra do jacaranda: sentados no chao
+  AL('refem_menino_a', -22.4, -24.6, olharPara(-.4, 1), 'sentado_chao');
+  AL('refem_menina_a', -21.9, -22.6, olharPara(-1, -.3), 'sentado_reclinado', { cabelo: '#2b1d14' });
+  AL('refem_menino_a', -25.6, -22.7, olharPara(.8, -.6), 'chutando_sentado', { alt: 1.5 });
+  // no celular
+  AL('refem_menino_a', 5.5, -10.5, olharPara(.3, 1), 'celular_em_pe', { alt: 1.58 });
+  AL('refem_menina_a', 20.5, -9.2, olharPara(-1, -.4), 'celular_falando', { cabelo: '#3a2416' });
+  pessoa('refem_menino_a', 'Aluno', 1.56, [[-6, -14], [8, -19], [2, -12.5]], { vel: .75, anim: 'celular_andando_m' });
+  pessoa('refem_menina_a', 'Aluna', 1.5, [[24, -20], [8, -22], [18, -17]], { vel: .7, anim: 'celular_andando_f', cabelo: '#4a2f1c' });
+  // encostados no pilar da passarela
+  AL('refem_menina_a', ENC[0][0], ENC[0][1], ENC[0][2], 'encostada_musica', { cabelo: '#1c1410' });
+  AL('refem_menino_a', ENC[1][0], ENC[1][1], ENC[1][2], 'encostado_perna');
+  // torcida na arquibancada da quadra (degraus de 0,45 m a partir de x 51,7; o 2o degrau e o assento, os pes no 1o)
+  for (const [papel, y, anim, cab] of [['refem_menino_a', -27.5, 'torcendo_sentado'], ['refem_menina_b', -26.7, 'torcendo_sentado', '#2b1d14'],
+    ['refem_menina_a', -24.2, 'aplaudindo_sentado', '#5a3b22'], ['refem_menino_b', -23.4, 'torcendo_conversando'], ['refem_menino_a', -19.8, 'aplaudindo_sentado']])
+    AL(papel, ARQ_X, y, OESTE, anim, { dy: ARQ_DY, apoio: .45, cabelo: cab });
+  // turma 901 na sala 104 (carteiras em x 4,6 .. 11 / y 15,9 .. 18,3, de frente para o quadro a oeste); o Lucas e do treinamento
+  for (const [papel, x, y, anim, cab] of [['refem_menino_b', 4.6, 17.1, 'escrevendo_sentado'], ['refem_menina_b', 7.8, 15.9, 'levantando_mao', '#2b1d14'],
+    ['refem_menino_b', 9.4, 17.1, 'sentado_inquieto'], ['refem_menino_b', 7.8, 18.3, 'sentado_impaciente'], ['refem_menina_b', 11.0, 15.9, 'escrevendo_sentado', '#6b4526'],
+    ['refem_menina_b', 4.6, 18.3, 'sentado_respirando', '#1c1410'], ['refem_menino_b', 11.0, 17.1, 'escrevendo_sentado']])
+    AL(papel, x + CART_DX, y, OESTE, anim, { dy: CART_DY, abrigo: true, alt: 1.56, cabelo: cab });
   // professora passando pela galeria do predio
   pessoa('professora', 'Professora', 1.64, [[-16, 1.5], [16, 1.5]], { vel: .95, pausa: [4, 9], uniforme: false });
 
@@ -249,7 +279,7 @@ export async function iniciarVida(H) {
   };
   function reset() {
     for (const p of pessoas) {
-      p.fuga = null; p.fora = false; p.n.visible = visivel; p.n.position.copy(p.rota[0]); pisar(p.n); p.i = 1; p.espera = Math.random() * 2;
+      p.fuga = null; p.fora = false; p.n.visible = visivel; p.n.position.copy(p.rota[0]); pisar(p.n); p.n.position.y += p.dy; p.i = 1; p.espera = Math.random() * 2;
       if (p.fixo) p.n.rotation.y = p.fixo.giro;
       animar(p.n, p.fixo?.anim || 'parada', 1e6, .2);
     }
@@ -259,6 +289,7 @@ export async function iniciarVida(H) {
     if (modo !== 'crise') return;
     pessoas.forEach((p, k) => {
       if (p.fora || p.fuga) return;
+      if (p.dy) { pisar(p.n); p.n.position.y += p.apoio; }          // levanta do banco/degrau
       if (CORREM.includes(k)) {
         p.fuga = saidaFrente(p); p.velF = 3.1 + Math.random() * .7;
         if (p.n.userData.acoes?.correndo) p.n.userData.acoes.correndo.timeScale = 1;
@@ -272,7 +303,7 @@ export async function iniciarVida(H) {
   function evacuar() {
     if (modo !== 'crise') return;
     for (const p of pessoas) {
-      if (p.fora || p.fuga) continue;
+      if (p.fora || p.fuga || p.abrigo) continue;          // a turma da sala 104 fica abrigada na sala
       const y = -p.n.position.z;
       p.fuga = [[-34, y > -2 ? 1.5 : y], [-34, 12]].map(([a, b]) => B(a, b)); p.velF = 2.8 + Math.random() * .5;
       animar(p.n, 'correndo', 1e6, .2);
