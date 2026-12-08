@@ -2720,6 +2720,19 @@ for o in _obs(r"^Corredor_Papel_Amassado"):           # papel de cima da tampa r
 # folha amassada do autor (o GLB tem 9 x 12 cm; x2 = folha de caderno amassada) no lugar das bolinhas do chao das salas e do corredor
 trocar_peca("papel_amassado_realista.glb", _cada(r"^Sala_\d+_Papel_Amassado_Chao(\.\d+)?$"), girar_acaso=True, escala=2)
 trocar_peca("papel_amassado_realista.glb", _cada(r"^Corredor_Papel_Amassado(\.\d+)?$"), girar_acaso=True, escala=2)
+# o papel do autor e quase chato (1 cm): fica 8 mm acima do piso de verdade (raio para baixo); colado no piso o site mostrava so as pontas (z-fighting)
+_pp = _obs(r"^(Sala_\d+_Papel_Amassado_Chao|Corredor_Papel_Amassado)(\.\d+)?$")
+bpy.context.view_layer.update()
+_bzs = [min((o.matrix_world @ Vector(c)).z for c in o.bound_box) for o in _pp]
+_cs = [o.matrix_world.translation.copy() for o in _pp]
+for o in _pp: o.location.z += 1000
+bpy.context.view_layer.update(); _dg = bpy.context.evaluated_depsgraph_get()
+_dz = []
+for o, _bz, _c in zip(_pp, _bzs, _cs):
+    _ok, _hit, *_ = bpy.context.scene.ray_cast(_dg, Vector((_c.x, _c.y, _bz + .4)), Vector((0, 0, -1)), distance=1.0)
+    _dz.append(_hit.z + .008 - _bz if _ok and abs(_hit.z - _bz) < .08 else 0)      # so o piso (nao a travessa de uma cadeira)
+for o, d in zip(_pp, _dz): o.location.z += d - 1000
+say("[AUTOR] papel amassado apoiado no piso: %d de %d (subiu %s cm)" % (sum(1 for d in _dz if d), len(_pp), ",".join("%.1f" % (d * 100) for d in _dz)))
 def _murais():                                    # murais de cortica dos corredores (com moldura e desenhos presos)
     gs = []
     for a in _obs(r"^(Corredor_Frente|Corredor_Fundos|Pav1_Frente|Pav1_Fundos)_Mural(\.\d+)?$"):
