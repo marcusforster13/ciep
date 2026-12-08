@@ -1311,7 +1311,7 @@ def coleta_seletiva(nome, x, y, rz):
     box(nome + "_Suporte_Barra", (2.08, .03, .03), (0, .12, .55), M["metal"], C_SOLTO, r)
     bloqueio("Bloqueio_" + nome, (2.1, .5, .8), (x, y, FZ + .4))          # uma caixa so para a colisao (fica dentro das lixeiras)
 # (conjuntos de coleta seletiva retirados a pedido do autor)
-for nome, x, y, rz, m in (("Cesto_Sala", 2.5, 13.45, 0, "lix_cinza"), ("Cesto_Direcao", 5.6, 9.5, 0, "lix_cinza")):      # (cesto da recepcao retirado a pedido do autor)
+for nome, x, y, rz, m in (("Cesto_Sala", 2.5, 13.45, 0, "lix_cinza"), ("Cesto_Direcao", 5.6, 9.5, -PI / 2, "lix_cinza")):      # (cesto da recepcao retirado a pedido do autor)
     lixeira(nome, x, y, rz, M[m], alt=.42, r=.15)
 lixeira("Lixeira_Pedal_Banheiro", -19.6, 17.8, PI / 2, M["branco"], alt=.48, r=.16)
 # tambor de 200 L pintado, usado como lixeira no patio
@@ -2717,6 +2717,9 @@ trocar_peca("cesto_lixo_azul_sujo_realista.glb", [sorted([c for c in bpy.data.ob
             if "Corredor_Lixeira_Cheia" in bpy.data.objects else [], escala=1.35)      # mesmo cesto, versao azul (canais R e B trocados na textura)
 for o in _obs(r"^Corredor_Papel_Amassado"):           # papel de cima da tampa retirado a pedido do autor (o do chao fica)
     if o.matrix_world.translation.z > FZ + .3: bpy.data.objects.remove(o, do_unlink=True)
+# folha amassada do autor (o GLB tem 9 x 12 cm; x2 = folha de caderno amassada) no lugar das bolinhas do chao das salas e do corredor
+trocar_peca("papel_amassado_realista.glb", _cada(r"^Sala_\d+_Papel_Amassado_Chao(\.\d+)?$"), girar_acaso=True, escala=2)
+trocar_peca("papel_amassado_realista.glb", _cada(r"^Corredor_Papel_Amassado(\.\d+)?$"), girar_acaso=True, escala=2)
 def _murais():                                    # murais de cortica dos corredores (com moldura e desenhos presos)
     gs = []
     for a in _obs(r"^(Corredor_Frente|Corredor_Fundos|Pav1_Frente|Pav1_Fundos)_Mural(\.\d+)?$"):
@@ -3277,6 +3280,27 @@ for nome, x0 in (("Sala_201", 10.0), ("Sala_202", 20.0), ("Sala_203", 30.0), ("S
     _n_mesa += 1
 say("[DETALHE] material na mesa do professor em %d salas" % _n_mesa)
 trocar_peca("quadro_avisos_direcao_realista.glb", [_obs(r"^Direcao_Quadro_(Avisos|Papel)")])
+# direcao como a referencia do autor (07/12): na parede da porta (x = -2, face em -1,90, virada para +x) o banco azul de 2 lugares
+# com os 3 desenhos infantis em cima (ponte, arvore, criancas, da porta para o fundo); na parede do fundo (y = YC0, face em
+# YC0 - ,125, virada para -y) relogio e calendario 2026 a esquerda do quadro de avisos. Os modelos tem a frente em -y: cada um
+# e deslocado para as costas ficarem em y = 0 e encostarem na face da parede.
+_n = 0
+for arq, x, y, z, rz in (("direcao_banco_azul", -1.90, 7.3, FZ, PI / 2),
+                         ("direcao_quadro_ponte", -1.90, 6.68, FZ + 1.78, PI / 2), ("direcao_quadro_arvore", -1.90, 7.3, FZ + 1.78, PI / 2),
+                         ("direcao_quadro_criancas", -1.90, 7.92, FZ + 1.78, PI / 2),
+                         ("direcao_relogio", -.25, YC0 - .125, FZ + 2.3, 0), ("direcao_calendario", .6, YC0 - .125, FZ + 1.62, 0),
+                         # armario baixo (1,20 x 0,45 x 0,80) a direita do quadro de avisos, sob o ar-condicionado, com organizador e livros
+                         # em cima; planta no canto, entre o armario e a estante (referencia do autor, 07/12)
+                         ("direcao_armario_baixo", 3.95, YC0 - .125, FZ, 0), ("direcao_organizador", 3.62, YC0 - .2, FZ + .8, 0),
+                         ("direcao_pilha_livros", 4.3, YC0 - .26, FZ + .8, 0), ("direcao_planta", 4.98, YC0 - .16, FZ, 0)):
+    _me = _malha_glb(arq + "_realista.glb")
+    if not _me: continue
+    _ym = max(v.co.y for v in _me.vertices); _me.transform(Matrix.Translation((0, -_ym - .002, 0)))
+    _t = bpy.data.objects.new("Direcao_" + arq.split("_", 1)[1] + "_Autor", _me); C_SOLTO.objects.link(_t)
+    _t.location = (x, y, z); _t.rotation_euler = (0, 0, rz); _n += 1
+if _n: bloqueio("Bloqueio_Direcao_Banco", (.52, 1.12, .9), (-1.64, 7.3, FZ + .45))
+if _n: bloqueio("Bloqueio_Direcao_Armario", (1.2, .45, .85), (3.95, YC0 - .35, FZ + .42)); bloqueio("Bloqueio_Direcao_Planta", (.5, .5, 1.0), (4.98, YC0 - .55, FZ + .5))
+say("[AUTOR] direcao: %d peca(s) da referencia (banco, desenhos, relogio, calendario, armario, planta)" % _n)
 trocar_peca("placa_escola_realista.glb", [sorted([c for c in bpy.data.objects["Placa_Escola"].children if c.type == "MESH"], key=lambda c: not c.name.startswith("Placa_Escola_Chapa"))]
             if "Placa_Escola" in bpy.data.objects else [])
 trocar_peca("gravador_cameras_sujo_realista.glb", [_obs(r"^I_Monitor_Cameras_DVR")])
