@@ -3020,30 +3020,7 @@ else:
     box("Direcao_Impressora_Papel", (.2, .09, .004), (-1.52, 9.40, _zi + .059), M["papel"], C_SOLTO)
 # (vaso de planta em cima do arquivo retirado a pedido do autor, 01/12)
 # (ventilador de teto: a direcao ja tinha um, Direcao_Ventilador)
-# 3) mochilas e casacos pendurados no encosto de algumas cadeiras (o encosto fica 0,69 m atras do centro da carteira, em +x)
-M.update({"casaco_%d" % i: mat("Casaco_%d" % i, c, .9) for i, c in enumerate(("#2c3440", "#8a8d91", "#9b2a2a", "#3d5a80", "#1f1f22"))})
-_rm = random.Random(2012); _n_pend = 0
-for nome, x0, x1, y0, y1 in (("Sala_201", 10.0, 20.0, .5, PC0), ("Sala_202", 20.0, 30.0, .5, PC0), ("Sala_203", 30.0, 40.0, .5, PC0), ("Sala_204", 10.0, 20.0, PC1, PROF - .5)):
-    cs = [o for o in bpy.data.objects if o.name.startswith(nome + "_Carteira") and o.type in ("MESH", "EMPTY") and o.parent is None]
-    for c in _rm.sample(cs, min(len(cs), 6)):
-        rz = c.rotation_euler.z
-        if c.type != "MESH": continue
-        vw = [c.matrix_world @ v.co for v in c.data.vertices]
-        topo = [v for v in vw if v.z > P1Z + .76]                                     # alto do encosto (acima do tampo da mesa)
-        if not topo: continue
-        cen = sum(vw, Vector()) / len(vw); e_ = sum(topo, Vector()) / len(topo)
-        ex, ey = e_.x, e_.y; dv_ = Vector((e_.x - cen.x, e_.y - cen.y, 0)).normalized()   # do centro da carteira para o encosto = para tras
-        fx, fy_ = dv_.x, dv_.y
-        if _rm.random() < .5:                                                            # mochila pendurada atras do encosto
-            box(nome + "_Mochila_Encosto", (.3, .14, .34), (ex + fx * .1, ey + fy_ * .1, P1Z + .62), M["moc_%d" % _rm.randrange(6)], C_SOLTO, rot=(0, 0, rz + _rm.uniform(-.15, .15)), bevel=.04)
-            box(nome + "_Mochila_Alca", (.2, .02, .06), (ex + fx * .03, ey + fy_ * .03, P1Z + .82), M["moc_%d" % _rm.randrange(6)], C_SOLTO, rot=(0, 0, rz), bevel=.008)
-        else:                                                                            # casaco jogado sobre o encosto
-            m_ = M["casaco_%d" % _rm.randrange(5)]
-            box(nome + "_Casaco", (.42, .1, .05), (ex, ey, P1Z + .85), m_, C_SOLTO, rot=(0, 0, rz), bevel=.02)
-            box(nome + "_Casaco", (.4, .025, .34), (ex + fx * .05, ey + fy_ * .05, P1Z + .68), m_, C_SOLTO, rot=(.06, 0, rz), bevel=.01)
-            box(nome + "_Casaco", (.38, .02, .16), (ex - fx * .04, ey - fy_ * .04, P1Z + .77), m_, C_SOLTO, rot=(-.05, 0, rz), bevel=.008)
-        _n_pend += 1
-say("[DETALHE] mochilas/casacos nos encostos: %d" % _n_pend)
+# 3) mochilas e casacos pendurados no encosto das cadeiras: retirados a pedido do autor (18/12), eram caixas lisas que pareciam almofadas
 # 4) folhas A4 coladas com fita nos trechos livres dos corredores: meio tortas, com um canto de baixo descolando da parede
 def tex_aviso_a4(seed, W=126, H=178):
     r = np.random.default_rng(seed); a = np.ones((H, W, 3)) * np.array((.96, .95, .91))
